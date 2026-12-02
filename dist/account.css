@@ -1,10 +1,10 @@
 .account-menu{position:relative;flex-shrink:0}
-#account-trigger:hover,#account-trigger[aria-expanded="true"]{color:var(--orange-dark)}
+#account-trigger:hover,#account-trigger[aria-expanded="true"]{color:var(--brand-steel)}
 .account-dropdown{position:absolute;top:100%;right:-10px;width:190px;padding-top:10px;z-index:45}
 .account-dropdown[hidden]{display:none}
 .account-dropdown-panel{background:#fff;border:1px solid var(--line);box-shadow:0 14px 35px #1617161a;padding:7px}
 .account-dropdown a{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:13px 15px;font-size:14px;font-weight:600}
-.account-dropdown a:hover,.account-dropdown a:focus-visible{background:var(--gray);color:var(--orange-dark)}
+.account-dropdown a:hover,.account-dropdown a:focus-visible{background:var(--brand-silver);color:var(--brand-ink)}
 .account-dropdown a span{font-size:18px;font-weight:400}
 .account-page{max-width:1250px}
 .account-layout{display:grid;grid-template-columns:1fr 1fr;min-height:610px;border:1px solid var(--line);margin:5px 0 25px}
@@ -12,8 +12,9 @@
 .account-art>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% center;z-index:-2}
 .account-art:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#000c,#0004);z-index:-1}
 .account-art h2{font-size:clamp(56px,5.5vw,82px);margin:23px 0}
+.account-art h2 em{color:var(--brand-silver)}
 .account-art p{color:#e5e5df;font-size:15px;line-height:1.8}
-.account-art-note{position:absolute;bottom:28px;left:48px;font-size:9px;letter-spacing:1.5px;color:#d6d8d1}
+.account-art-note{position:absolute;bottom:28px;left:48px;font-size:9px;letter-spacing:1.5px;color:var(--brand-silver)}
 .account-panel{padding:52px 50px;background:#fafbf9;display:flex;flex-direction:column;justify-content:center}
 .account-panel>.eyebrow{color:var(--muted);font-size:10px}
 .account-panel h1{font-size:64px;margin:17px 0 20px}
@@ -21,16 +22,16 @@
 .account-form{margin-top:27px}
 .account-form label{display:block;font-size:13px;font-weight:600;margin-bottom:8px}
 .account-form input{display:block;width:100%;border:1px solid #cdd0ca;background:#fff;border-radius:0;padding:13px 15px;font-size:16px;color:var(--black);margin-bottom:20px;min-width:0}
-.account-form input:focus{outline:2px solid var(--orange);outline-offset:1px}
+.account-form input:focus{outline:2px solid var(--brand-steel);outline-offset:1px}
 .account-form input[aria-invalid="true"]{border-color:#aa392e}
 .account-code-row{display:flex;gap:10px;align-items:stretch;margin-bottom:20px}
 .account-code-row input{flex:1;min-width:0;margin-bottom:0}
-.account-send-code{flex-shrink:0;padding:0 15px;background:var(--black);color:#fff;border:1px solid var(--black);font-size:12px;font-weight:700}
-.account-send-code:hover{background:#333}
+.account-send-code{flex-shrink:0;padding:0 15px;background:var(--brand-ink);color:#fff;border:1px solid var(--brand-ink);font-size:12px;font-weight:700}
+.account-send-code:hover{background:var(--brand-steel);border-color:var(--brand-steel)}
 .account-code-status{font-size:12px;color:#28603a;line-height:1.6}
 .account-code-status:not(:empty){margin:-8px 0 20px}
 .account-form[aria-busy="true"] button[type="submit"]{opacity:1;cursor:wait}
-.account-spinner{width:18px;height:18px;flex-shrink:0;border:2px solid #16171640;border-top-color:var(--black);border-radius:50%;animation:account-spin .7s linear infinite}
+.account-spinner{width:18px;height:18px;flex-shrink:0;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:account-spin .7s linear infinite}
 @keyframes account-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.account-spinner{animation:none}}
 .account-feedback{font-size:13px;line-height:1.6;overflow-wrap:anywhere}
@@ -39,9 +40,9 @@
 .account-feedback.success{background:#e9f3e9;color:#28603a}
 .account-panel>.account-switch{font-size:13px;margin-top:25px;padding-top:24px;border-top:1px solid var(--line)}
 .account-switch a{font-weight:700;color:var(--black);text-decoration:underline;text-underline-offset:4px}
-.account-switch a:hover{color:var(--orange-dark)}
+.account-switch a:hover{color:var(--brand-steel)}
 .account-back{font-size:12px;color:var(--muted);margin-top:19px;align-self:flex-start}
-.account-back:hover{color:var(--orange-dark)}
+.account-back:hover{color:var(--brand-steel)}
 @media(min-width:801px) and (max-width:1000px){.header nav{gap:15px;font-size:13px}.header-actions{gap:8px}.header .logo{font-size:30px}.bag-label{display:none}}
 @media(max-width:900px){.account-art{padding:30px}.account-art-note{left:30px;font-size:8px}.account-panel{padding:40px 30px}.account-panel h1{font-size:57px}}
 @media(max-width:640px){.account-layout{grid-template-columns:1fr;min-height:0;margin-top:0}.account-art{display:none}.account-panel{padding:35px 25px}.account-panel h1{font-size:58px}.account-form{margin-top:24px}.account-dropdown{right:-42px}.header-actions{gap:3px}.header-actions .icon-button{width:35px}.header .logo{font-size:28px}}
