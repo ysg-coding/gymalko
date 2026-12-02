@@ -29,7 +29,9 @@
 
 ## Cloudflare 部署
 
-`wrangler.jsonc` 将 `dist/` 发布到名为 `gymalko` 的 Worker。在已授权访问此 Worker 的环境中，可运行以下命令部署当前版本。
+Cloudflare Workers Builds 已连接本仓库的 `main` 生产分支。推送后，Cloudflare 先运行 `npm test && npm run check`，通过后执行 `npx wrangler deploy`。部署目录和 Worker 名称由 `wrangler.jsonc` 指定。
+
+在已授权访问 `gymalko` Worker 的本地环境中，也可手动执行同一流程。
 
 ```sh
 npm test
