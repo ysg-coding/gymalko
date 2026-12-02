@@ -38,7 +38,7 @@ export function homePage() {
       <div class="product-grid">${products.slice(0, 4).map(productCard).join('')}</div>
     </section>
     <section class="brand-story">
-      <div class="story-photo"><img src="assets/bumper-plate-2.webp" alt="Raised 25 LB markings and steel center on a GYMALKO bumper plate" width="1200" height="840" loading="lazy"></div>
+      <div class="story-photo"><img src="assets/bumper-plate-in-use.webp" alt="An athlete holds the GYMALKO 25 LB bumper plate beside a squat rack." width="1350" height="900" loading="lazy"></div>
       <div class="story-copy"><span class="eyebrow">GYMALKO / FREE WEIGHTS</span><h2>THE 25 LB<br><em>BUMPER PLATE.</em></h2>
         <p>Raised weight markings, a recessed rubber face and a steel-lined center. Take a closer look at the plate from every angle.</p>
         ${buttonLink('#/product/bumper-plate', 'Explore the plate', 'dark')}

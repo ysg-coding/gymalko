@@ -25,7 +25,7 @@ test('catalog contains the photographed range and each category has equipment', 
 test('every product gallery resolves to local images and includes the photographed details', async () => {
   for (const product of products.slice(0, 4)) {
     assert.deepEqual(product.images, [
-      `${product.id}.webp`, ...[1, 2, 3].map(view => `${product.id}-${view}.webp`)
+      `${product.id}.webp`, `${product.id}-in-use.webp`, ...[1, 2, 3].map(view => `${product.id}-${view}.webp`)
     ]);
   }
   const images = new Set(products.flatMap(product => product.images));

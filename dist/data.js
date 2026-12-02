@@ -9,6 +9,7 @@ export const categories = [
 const photographedProducts = [
   {
     id: 'hex-dumbbell',
+    sceneAlt: 'An athlete curls a rubber hex dumbbell in a sunlit garage gym.',
     name: 'Rubber Hex Dumbbell',
     category: 'Dumbbells',
     price: 4900,
@@ -21,6 +22,7 @@ const photographedProducts = [
   },
   {
     id: 'pull-up-bar',
+    sceneAlt: 'An athlete performs a pull-up on the fixed-mount bar.',
     name: 'Fixed Mount Pull-Up Bar',
     category: 'Racks & benches',
     price: 8900,
@@ -32,6 +34,7 @@ const photographedProducts = [
   },
   {
     id: 'barbell-holder',
+    sceneAlt: 'An athlete guides an unloaded barbell into the vertical holder.',
     name: 'Five-Bar Vertical Holder',
     category: 'Storage',
     price: 9900,
@@ -43,6 +46,7 @@ const photographedProducts = [
   },
   {
     id: 'bumper-plate',
+    sceneAlt: 'An athlete holds the 25 LB bumper plate beside a squat rack.',
     name: '25 LB Bumper Plate',
     category: 'Weight plates',
     price: 6900,
@@ -60,7 +64,7 @@ function makePhotoProduct({ variant, ...details }) {
   const image = `${id}.webp`;
   return {
     ...details, tag: '', compare: null, rating: '4.8', reviews: 0,
-    image, images: [image, ...[1, 2, 3].map(view => `${id}-${view}.webp`)],
+    image, images: [image, `${id}-in-use.webp`, ...[1, 2, 3].map(view => `${id}-${view}.webp`)],
     variants: [{ name: variant, price }]
   };
 }
