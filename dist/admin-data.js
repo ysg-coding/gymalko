@@ -1,5 +1,7 @@
 import { historicalProducts as products } from './historical-catalog.js';
 import { createOrderReference } from './order-reference.js';
+import { archiveCutoff as cutoff, fulfillmentAt } from './fulfillment.js';
+export { orderStatuses } from './fulfillment.js';
 
 // Fictional customer profiles use U.S. time zones for local order dates.
 const locations = [
@@ -120,8 +122,6 @@ const locations = [
 const dayMs = 86400000;
 const start = '2026-06-01';
 const end = '2026-12-02';
-// At this cutoff every U.S. customer zone has an open window on December 2.
-const cutoff = Date.parse('2026-12-02T16:30:00+08:00');
 export const reportingPeriod = { start, end, days: (Date.parse(end) - Date.parse(start)) / dayMs + 1 };
 const offsetFormatters = new Map(locations.map(({ timeZone }) => [
   timeZone,
@@ -206,9 +206,7 @@ export function generateOrders(seed = 20261202) {
       daily.push(order);
       history.set(customer.email, { profile: customer, day, order });
     }
-    for (const order of daily) {
-      order.status = 'Delivered';
-    }
+    for (const order of daily) Object.assign(order, fulfillmentAt(order));
     result.push(...daily);
   }
   return result.sort((a, b) => Date.parse(a.placedAt) - Date.parse(b.placedAt));
@@ -232,12 +230,16 @@ export function localOrderDate(order) {
 }
 export function filterOrders(source, { search = '', month = 'all', status = 'All', sort = 'newest' } = {}) {
   const query = search.trim().toLowerCase();
-  return source.filter(order => (month === 'all' || order.placedAt.startsWith(month)) && (status === 'All' || order.status === status) && [order.id, order.customer, order.email, order.street, order.city, order.state, order.zip, ...order.items.flatMap(item => [item.name, item.variant])].join(' ').toLowerCase().includes(query))
+  return source.filter(order => (month === 'all' || order.placedAt.startsWith(month)) && (status === 'All' || order.status === status) && [order.id, shopperLabel(order.email), order.customer, order.email, order.street, order.city, order.state, order.zip, ...order.items.flatMap(item => [item.name, item.variant])].join(' ').toLowerCase().includes(query))
     .sort((a, b) => (sort === 'oldest' ? 1 : -1) * (Date.parse(a.placedAt) - Date.parse(b.placedAt)));
 }
 export function orderMetrics(source) {
-  const revenue = source.reduce((sum, order) => sum + order.total, 0);
-  return { count: source.length, revenue, average: source.length ? Math.round(revenue / source.length) : 0, processing: source.filter(order => order.status === 'Processing').length, delivered: source.filter(order => order.status === 'Delivered').length };
+  const gross = source.reduce((sum, order) => sum + order.total, 0);
+  const refunds = source.reduce((sum, order) => sum + (order.refund ?? 0), 0);
+  const revenue = gross - refunds;
+  return { count: source.length, gross, refunds, revenue, average: source.length ? Math.round(revenue / source.length) : 0,
+    processing: source.filter(order => order.status === 'Processing').length,
+    delivered: source.filter(order => order.status === 'Delivered').length };
 }
 export function validatePeriod(start, end) {
   const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;

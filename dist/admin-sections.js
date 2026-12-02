@@ -8,16 +8,18 @@ for (const order of orders) {
     shopper: shopperLabel(order.email), count: 0, total: 0, latest: order
   };
   account.count++;
-  account.total += order.total;
+  account.total += order.netTotal;
   if (Date.parse(order.placedAt) >= Date.parse(account.latest.placedAt)) account.latest = order;
   customerAccounts.set(order.email, account);
 
   const month = order.placedAt.slice(0, 7);
-  const ledger = months.get(month) ?? { count: 0, subtotal: 0, shipping: 0, total: 0 };
+  const ledger = months.get(month) ?? { count: 0, subtotal: 0, shipping: 0, total: 0, refund: 0, netTotal: 0 };
   ledger.count++;
   ledger.subtotal += order.subtotal;
   ledger.shipping += order.shipping;
   ledger.total += order.total;
+  ledger.refund += order.refund;
+  ledger.netTotal += order.netTotal;
   months.set(month, ledger);
 }
 const customers = [...customerAccounts.values()].sort((left, right) =>
@@ -51,9 +53,9 @@ function customerDirectory(params) {
     : `<a href="${href(p)}" aria-label="Page ${p}"${p === page ? ' aria-current="page"' : ''}>${p}</a>`);
   if (page > 1) pages.unshift(`<a href="${href(page - 1)}" aria-label="Previous page">‹</a>`);
   if (page < pageCount) pages.push(`<a href="${href(page + 1)}" aria-label="Next page">›</a>`);
-  return `${header('Customers', `${customers.length} simulated customers · Most recent purchase first`)}
+  return `${header('Customers', `${customers.length} customers · Most recent order first`)}
     <section class="section-panel">
-      ${table('Historical customers', ['Customer', 'Location', 'Orders', 'Total paid', 'Last purchase'], rows)}
+      ${table('Historical customers', ['Customer', 'Location', 'Orders', 'Net paid', 'Last order'], rows)}
       <div class="table-footer"><span>Showing ${start + 1}–${stop} of ${customers.length}</span>
         <nav class="section-pager" aria-label="Customer pagination">${pages.join('')}</nav></div>
     </section>`;
@@ -61,9 +63,10 @@ function customerDirectory(params) {
 
 function finances() {
   const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-  const totals = { count: 0, subtotal: 0, shipping: 0, total: 0 };
+  const totals = { count: 0, subtotal: 0, shipping: 0, total: 0, refund: 0, netTotal: 0 };
   const cells = entry => `<td>${entry.count}</td><td>${money(entry.subtotal)}</td>
-    <td>${money(entry.shipping)}</td><td>${money(entry.total)}</td>`;
+    <td>${money(entry.shipping)}</td><td>${money(entry.total)}</td>
+    <td>${money(entry.refund)}</td><td>${money(entry.netTotal)}</td>`;
   const rows = [...months.keys()].sort().reverse().map(month => {
     const entry = months.get(month);
     for (const key of Object.keys(totals)) totals[key] += entry[key];
@@ -71,9 +74,9 @@ function finances() {
     return `<tr><th scope="row">${label}</th>${cells(entry)}</tr>`;
   });
   const footer = `<tfoot><tr><th scope="row">Total</th>${cells(totals)}</tr></tfoot>`;
-  return `${header('Finances', 'Historical order amounts by local purchase month · USD')}
+  return `${header('Finances', 'By original order month, including refunds through the archive cutoff · USD')}
     <section class="section-panel">
-      ${table('Monthly order amounts', ['Month', 'Orders', 'Merchandise', 'Shipping', 'Order total'], rows, footer)}
+      ${table('Monthly order amounts', ['Month', 'Orders', 'Merchandise', 'Shipping', 'Gross total', 'Refunds', 'Net paid'], rows, footer)}
     </section>`;
 }
 
@@ -98,8 +101,7 @@ export function renderAdminSection(section, params = new URLSearchParams()) {
     case 'finances': return finances();
     case 'discounts': return discounts();
     case 'marketing':
-      return `${header('Marketing')}<section class="section-panel section-empty"><h2>No campaigns</h2>
-        <p>This demo store has no recorded marketing campaigns.</p></section>`;
+      return `${header('Marketing')}<section class="section-panel section-empty"><h2>No campaigns</h2></section>`;
     case 'blog':
       return `${header('Blog')}<section class="section-panel section-empty"><h2>No published posts</h2>
         <p><a href="index.html#/about">Read the GYMALKO brand story</a></p></section>`;

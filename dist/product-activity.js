@@ -13,10 +13,11 @@ function localDate(isoDate) {
 
 function purchasesTable(records) {
   return '<table class="purchase-records"><caption class="visually-hidden">Purchase records for this product</caption>' +
-    '<thead><tr><th scope="col">Date &amp; order</th><th scope="col">Option</th><th scope="col">Qty</th><th scope="col">Unit price</th></tr></thead>' +
+    '<thead><tr><th scope="col">Date &amp; order</th><th scope="col">Option &amp; status</th><th scope="col">Qty</th><th scope="col">Unit price</th></tr></thead>' +
     '<tbody>' + records.map(record => '<tr><td>' + localDate(record.date) +
       '<span class="record-ref">' + esc(record.orderId) + '</span></td>' +
-      '<td>' + esc(record.variant) + '</td><td>' + record.quantity + '</td>' +
+      '<td>' + esc(record.variant) + '<span class="record-status">' + esc(record.status) +
+      '</span></td><td>' + record.quantity + '</td>' +
       '<td>' + money(record.unitPrice) + '</td></tr>').join('') + '</tbody></table>';
 }
 
@@ -26,12 +27,13 @@ function reviewsList(records) {
       '<span class="review-score" aria-label="' + review.rating + ' out of 5 stars">' +
       '<span aria-hidden="true">★</span> ' + review.rating + '/5</span></div>' +
       '<p>' + esc(review.body) + '</p><div class="review-reference">' +
-      localDate(review.date) + ' · ' + esc(review.variant) + '<br>Order ' + esc(review.orderId) +
+      'Reviewed ' + localDate(review.date) + ' · ' + esc(review.variant) + '<br>Delivered ' +
+      localDate(review.deliveryDate) + ' · Order ' + esc(review.orderId) +
       '</div></li>').join('') + '</ul>';
 }
 
 function recordsPage(records, kind, page) {
-  if (!records.length) return '<p class="activity-empty">No ' + kind + ' in the sample archive yet.</p>';
+  if (!records.length) return '<p class="activity-empty">No ' + kind + ' available.</p>';
   const count = Math.ceil(records.length / pageSize);
   const first = (page - 1) * pageSize;
   const visible = records.slice(first, first + pageSize);
@@ -46,20 +48,23 @@ function recordsPage(records, kind, page) {
   return list + pages;
 }
 
-function panel(productId, kind, title, records) {
+function panel(productId, kind, title, records, countLabel = records.length) {
   return '<section class="activity-panel" data-activity-product="' + esc(productId) +
     '" data-activity-kind="' + kind + '" aria-labelledby="activity-' + kind + '">' +
-    '<h3 id="activity-' + kind + '">' + title + ' <span>' + records.length + '</span></h3>' +
+    '<h3 id="activity-' + kind + '">' + title + ' <span>' + countLabel + '</span></h3>' +
     '<div class="activity-results">' + recordsPage(records, kind, 1) + '</div></section>';
 }
 
 export function productActivity(productId, history) {
+  const purchases = history.purchases.length;
+  const count = purchases + (purchases === 1 ? ' order' : ' orders') + ' · ' +
+    history.units + (history.units === 1 ? ' unit' : ' units');
   return '<section class="product-activity" aria-labelledby="activity-title">' +
-    '<div class="activity-heading"><h2 id="activity-title">PURCHASES &amp; REVIEWS.</h2>' +
-    '<p>Demo purchase records and reviews. Prices are in USD per unit at the time of purchase.</p></div>' +
+    '<div class="activity-heading"><h2 id="activity-title" tabindex="-1" aria-describedby="activity-source">Purchases and reviews</h2>' +
+    '<p id="activity-source">Illustrative order history and reviews. Purchases exclude cancelled and returned orders. Unit prices are in USD at the time of purchase.</p></div>' +
     '<div class="activity-columns">' +
-    panel(productId, 'purchases', 'Purchase records', history.purchases) +
-    panel(productId, 'reviews', 'Product reviews', history.reviews) +
+    panel(productId, 'purchases', 'Purchase history', history.purchases, count) +
+    panel(productId, 'reviews', 'Customer reviews', history.reviews) +
     '</div></section>';
 }
 

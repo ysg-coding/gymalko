@@ -17,15 +17,18 @@ export const icons = {
 export const icon = (name, cls = '') => `<svg class="icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.arrow}</svg>`;
 export const buttonLink = (url, text, cls = '') => `<a class="button ${cls}" href="${url}">${text}${icon('arrow')}</a>`;
 export const breadcrumb = (items = []) => `<div class="breadcrumb"><a href="#/">Home</a>${items.map(([name, href]) => `<span aria-hidden="true">/</span>${href ? `<a href="${href}">${esc(name)}</a>` : `<span>${esc(name)}</span>`}`).join('')}</div>`;
-export function stars(history) {
+export function stars(history, productId) {
   const count = history.reviews.length;
-  if (!count) return '<span class="rating">0 demo reviews</span>';
-  const score = history.rating.toFixed(1);
-  const caption = count + (count === 1 ? ' demo review' : ' demo reviews');
-  return `<span class="stars" aria-hidden="true">★</span><span class="rating"><strong>${score}</strong><span class="visually-hidden"> out of 5 stars</span> <span>(${caption})</span></span>`;
+  const caption = count + (count === 1 ? ' review' : ' reviews');
+  const score = count ? history.rating.toFixed(1) : '';
+  const linkLabel = (score ? score + ' out of 5 stars, ' : '') + caption + '. View illustrative order history and reviews.';
+  const content = count
+    ? `<span class="stars" aria-hidden="true">★</span><span class="rating"><strong>${score}</strong> <span>(${caption})</span></span>`
+    : '<span class="rating">0 reviews</span>';
+  return `<a class="rating-link" href="#/product/${encodeURIComponent(productId)}?section=reviews" aria-label="${linkLabel}" title="Illustrative order history and reviews">${content}</a>`;
 }
 export function productCard(p) {
-  return `<article class="product-card"><a class="product-image" href="#/product/${p.id}" aria-label="View ${esc(p.name)}"><img src="assets/${p.image}" alt="${esc(p.name)}" width="600" height="600" loading="lazy">${p.tag ? `<span class="product-badge">${p.tag}</span>` : ''}<span class="image-arrow" aria-hidden="true">↗</span></a><div class="product-meta"><span>${p.category}</span><div>${stars(getProductHistory(p.id))}</div></div><h3><a href="#/product/${p.id}">${p.name}</a></h3><div class="product-bottom"><div><strong>${money(p.price)}</strong>${p.compare ? `<del>${money(p.compare)}</del>` : ''}</div><button class="quick-add" data-action="quick-add" data-id="${p.id}" data-variant="${esc(defaultVariant(p))}" aria-label="Add ${esc(p.name)} to bag">+</button></div></article>`;
+  return `<article class="product-card"><a class="product-image" href="#/product/${p.id}" aria-label="View ${esc(p.name)}"><img src="assets/${p.image}" alt="${esc(p.name)}" width="600" height="600" loading="lazy">${p.tag ? `<span class="product-badge">${p.tag}</span>` : ''}<span class="image-arrow" aria-hidden="true">↗</span></a><div class="product-meta"><span>${p.category}</span><div>${stars(getProductHistory(p.id), p.id)}</div></div><h3><a href="#/product/${p.id}">${p.name}</a></h3><div class="product-bottom"><div><strong>${money(p.price)}</strong>${p.compare ? `<del>${money(p.compare)}</del>` : ''}</div><button class="quick-add" data-action="quick-add" data-id="${p.id}" data-variant="${esc(defaultVariant(p))}" aria-label="Add ${esc(p.name)} to bag">+</button></div></article>`;
 }
 export function promises() {
   return `<section class="promises" aria-label="Our promise"><div>${icon('truck')}<span><strong>$7 flat-rate shipping</strong><small>One fee per order.</small></span></div><div>${icon('shield')}<span><strong>Weight options</strong><small>Choose from single weights and sets.</small></span></div><div>${icon('return')}<span><strong>30-day returns</strong><small>For unused equipment.</small></span></div><div>${icon('strength')}<span><strong>Made for your home</strong><small>Equipment for compact spaces.</small></span></div></section>`;
@@ -44,6 +47,6 @@ function lineMarkup(item, name, image, unitPrice, readonly) {
 }
 export function summary(cart, action = true) {
   const t = totals(cart);
-  return `<div class="summary"><h2>ORDER SUMMARY</h2><div class="summary-row"><span>Subtotal (${t.count} items)</span><span>${money(t.subtotal)}</span></div><div class="summary-row"><span>Standard shipping</span><span>${money(t.shipping)}</span></div><p class="summary-note">One flat rate, whatever your setup.</p><div class="summary-total"><span>Total</span><strong>${money(t.total)} <small>USD</small></strong></div>${action ? buttonLink('#/checkout', 'Continue to checkout', 'full') : ''}</div>`;
+  return `<div class="summary"><h2>ORDER SUMMARY</h2><div class="summary-row"><span>Subtotal (${t.count} ${t.count === 1 ? 'item' : 'items'})</span><span>${money(t.subtotal)}</span></div><div class="summary-row"><span>Standard shipping</span><span>${money(t.shipping)}</span></div><div class="summary-total"><span>Total</span><strong>${money(t.total)} <small>USD</small></strong></div>${action ? buttonLink('#/checkout', 'Continue to checkout', 'full') : ''}</div>`;
 }
-export const emptyCart = () => `<div class="empty-state">${icon('bag')}<span class="eyebrow">MAKE ROOM FOR PROGRESS</span><h2>YOUR BAG IS EMPTY.</h2><p>Your next chapter starts with the right equipment.</p>${buttonLink('#/shop', 'Explore equipment')}</div>`;
+export const emptyCart = () => `<div class="empty-state">${icon('bag')}<h2>YOUR BAG IS EMPTY</h2><p>Add equipment to your bag to continue to checkout.</p>${buttonLink('#/shop', 'Explore equipment')}</div>`;

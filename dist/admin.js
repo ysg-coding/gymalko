@@ -1,4 +1,4 @@
-import { orders, reportingPeriod, ordersInPeriod, validatePeriod, pageNumbers, filterOrders, orderMetrics, weeklyActivity, localOrderTime, localOrderDate } from './admin-data.js';
+import { orders, orderStatuses, shopperLabel, reportingPeriod, ordersInPeriod, validatePeriod, pageNumbers, filterOrders, orderMetrics, weeklyActivity, localOrderTime, localOrderDate } from './admin-data.js';
 import { money, escapeHTML as esc } from './data.js';
 import { renderAdminProducts } from './admin-products.js';
 import { renderAdminSection } from './admin-sections.js';
@@ -35,11 +35,11 @@ function renderOverview() {
   document.querySelector('#reporting-period').textContent = `${shortDate(selectedPeriod.start)} – ${shortDate(selectedPeriod.end)}`;
   const cards = [
     { title: 'Total orders', value: metrics.count, icon: 'box' },
-    { title: 'Order value', value: money(metrics.revenue), icon: 'value' },
-    { title: 'Avg. order value', value: money(metrics.average), icon: 'average' },
-    { title: 'Delivered', value: metrics.delivered, icon: 'check' },
+    { title: 'Net order value', value: money(metrics.revenue), icon: 'value', note: `Average ${money(metrics.average)} per order` },
+    { title: 'Refunds', value: money(metrics.refunds), icon: 'average' },
+    { title: 'Awaiting shipment', value: scopedOrders.filter(order => ['Processing', 'Packed'].includes(order.status)).length, icon: 'box' },
   ];
-  document.querySelector('#metrics').innerHTML = cards.map(card => `<article class="metric"><div class="metric-label"><h2>${card.title}</h2><span>${icon(card.icon)}</span></div><strong>${card.value}</strong></article>`).join('');
+  document.querySelector('#metrics').innerHTML = cards.map(card => `<article class="metric"><div class="metric-label"><h2>${card.title}</h2><span>${icon(card.icon)}</span></div><strong>${card.value}</strong>${card.note ? `<p>${card.note}</p>` : ''}</article>`).join('');
   weeks = weeklyActivity(scopedOrders, selectedPeriod);
   renderChart();
 }
@@ -81,7 +81,7 @@ function renderTable() {
   state.page = Math.min(pageCount, Math.max(1, state.page));
   const start = (state.page - 1) * pageSize;
   document.querySelector('#orders-heading span').textContent = matches.length;
-  document.querySelector('#status-tabs').innerHTML = ['All', 'Delivered'].map(status => {
+  document.querySelector('#status-tabs').innerHTML = ['All', ...orderStatuses].map(status => {
     const count = status === 'All' ? filtered.length : filtered.filter(order => order.status === status).length;
     return `<button type="button" data-status="${status}" aria-pressed="${status === state.status}" class="status-tab ${status === state.status ? 'selected' : ''}">${status === 'All' ? 'All orders' : status}<span>${count}</span></button>`;
   }).join('');
@@ -93,14 +93,14 @@ function renderTable() {
       <td><div class="product-cell"><img src="assets/${item.image}" alt="" width="44" height="44">
         <div><strong>${esc(item.name)}</strong><span>${esc(item.variant)} · Qty ${item.quantity}
           ${otherUnits ? `<b class="extra-items">+${otherUnits} more</b>` : ''}</span></div></div></td>
-      <td class="amount">${money(order.total)}</td>
+      <td class="amount">${money(order.total)}${order.refund ? '<small>Refunded</small>' : ''}</td>
       <td><div class="date-cell"><strong>${localOrderDate(order)}</strong><span>${localOrderTime(order)}</span></div></td>
       <td>${badge(order.status)}</td>
       <td><button class="detail-button" type="button" data-order="${order.id}" aria-label="Open details for ${order.id}">${icon('arrow')}</button></td>
     </tr>`;
   }).join('');
   document.querySelector('#empty-orders').hidden = matches.length > 0;
-  document.querySelector('.table-scroll').hidden = matches.length === 0;
+  document.querySelector('#orders .table-scroll').hidden = matches.length === 0;
   const pagination = document.querySelector('#pagination');
   const resultLabel = document.querySelector('#result-label');
   if (pageCount === 1) {
@@ -126,14 +126,22 @@ function showDetails(id) {
       <button class="close-button" type="button" data-close aria-label="Close order details">${icon('close')}</button></div>
     <div class="detail-body"><div class="detail-meta">
       <time datetime="${order.placedAt}">${localOrderDate(order)} · ${localOrderTime(order)}</time>
-      <span>Final status · ${badge(order.status)}</span></div>
+      ${badge(order.status)}</div>
     <h3 class="detail-section-title">Items <span>${units}</span></h3>
     <div class="detail-items">${lines}</div>
     <div class="detail-totals"><div><span>Subtotal</span><strong>${money(order.subtotal)}</strong></div>
       <div><span>Standard shipping</span><strong>${money(order.shipping)}</strong></div>
-      <div class="total"><span>Order total</span><strong>${money(order.total)} <small>USD</small></strong></div></div>
+      <div class="total"><span>Order total</span><strong>${money(order.total)} <small>USD</small></strong></div>
+      ${order.refund ? `<div><span>Refund</span><strong>−${money(order.refund)}</strong></div>
+      <div class="total"><span>Net order value</span><strong>${money(order.netTotal)} <small>USD</small></strong></div>` : ''}</div>
+    <section class="detail-history"><h3 class="detail-section-title">Order history</h3><ol>
+      ${order.events.map(event => {
+        const local = { placedAt: event.at, timeZone: order.timeZone };
+        return `<li><strong>${esc(event.status)}</strong><time datetime="${esc(event.at)}">${localOrderDate(local)} · ${localOrderTime(local)}</time></li>`;
+      }).join('')}
+    </ol></section>
     <div class="detail-customer"><span class="customer-avatar" aria-hidden="true">${initials(order.customer)}</span>
-      <div><strong>${esc(order.customer)}</strong><span>${esc(order.email)}</span></div></div>
+      <div><strong>${esc(order.customer)}</strong><span>${esc(shopperLabel(order.email))} · ${esc(order.email)}</span></div></div>
     <div class="detail-address"><h3>Delivery address</h3><p>${esc(order.street)}<br>
       ${esc(order.city)}, ${esc(order.state)} ${esc(order.zip)}<br>${esc(order.country)}</p></div></div>`;
   dialog.showModal();

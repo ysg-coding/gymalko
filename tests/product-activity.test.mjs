@@ -4,14 +4,20 @@ import { productCard, stars } from '../dist/components.js';
 import { money, products } from '../dist/data.js';
 import { productPage } from '../dist/pages.js';
 import { getProductHistory } from '../dist/product-history.js';
+import { renderAdminProducts } from '../dist/admin-products.js';
 
 test('cards and detail pages show the same archive rating and review count', () => {
   for (const product of products) {
     const history = getProductHistory(product.id);
-    const summary = stars(history);
+    const summary = stars(history, product.id);
+    const detail = productPage(product);
     assert.ok(productCard(product).includes(summary));
-    assert.ok(productPage(product).includes(summary));
-    assert.ok(summary.includes(history.reviews.length + ' demo review'));
+    assert.ok(detail.includes(summary));
+    assert.ok(summary.includes(history.reviews.length + ' review'));
+    assert.ok(summary.includes('href="#/product/' + product.id + '?section=reviews"'));
+    assert.ok(summary.includes('title="Illustrative order history and reviews"'));
+    assert.ok(!summary.includes('demo review'));
+    assert.ok(detail.includes('id="activity-source">Illustrative order history and reviews.'));
     if (history.reviews.length) assert.ok(summary.includes(history.rating.toFixed(1)));
   }
 });
@@ -24,6 +30,7 @@ test('product history renders the first page with the historical price and order
   assert.ok(product);
   const history = getProductHistory(product.id);
   const html = productPage(product);
+  const admin = renderAdminProducts(new URLSearchParams({ product: product.id }));
   const purchaseRows = html.match(/<table class="purchase-records">([\s\S]*?)<\/table>/)[1];
   const reviews = html.match(/<ul class="review-records">([\s\S]*?)<\/ul>/)[1];
   assert.equal((purchaseRows.match(/class="record-ref"/g) || []).length, 3);
@@ -32,10 +39,17 @@ test('product history renders the first page with the historical price and order
     assert.ok(purchaseRows.includes(item.orderId));
     assert.ok(purchaseRows.includes(money(item.unitPrice)));
     assert.ok(purchaseRows.includes('datetime="' + item.date + '"'));
+    assert.ok(purchaseRows.includes('class="record-status">' + item.status));
+    const adminRow = admin.match(new RegExp('<tr><td>' + item.date + '</td><td><button[^>]*data-order="' + item.orderId + '"[\\s\\S]*?</tr>'))[0];
+    assert.ok(adminRow.includes('<td>' + item.status + '</td>'));
+    assert.ok(adminRow.includes('<td>' + item.quantity + '</td><td>' + money(item.unitPrice) + '</td>'));
   }
   assert.ok(!purchaseRows.includes(history.purchases[3].orderId));
   assert.ok(reviews.includes(history.reviews[0].orderId));
+  assert.ok(reviews.includes('datetime="' + history.reviews[0].deliveryDate + '"'));
   assert.ok(!reviews.includes(history.reviews[3].orderId));
   assert.ok(html.includes('aria-label="Next purchases"'));
   assert.ok(html.includes('aria-label="Next reviews"'));
+  assert.ok(html.includes(history.purchases.length + ' orders · ' + history.units + ' units'));
+  assert.ok(admin.includes(history.units + ' net units'));
 });

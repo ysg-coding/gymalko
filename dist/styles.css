@@ -53,6 +53,9 @@ body>main{flex:1 0 auto;min-width:0}
   white-space: nowrap;
 }
 .product-activity { border-top: 1px solid var(--line); padding: 48px 0; }
+.rating-link { display: inline-flex; align-items: baseline; gap: 4px; color: inherit; }
+.rating-link:hover .rating, .rating-link:focus-visible .rating { text-decoration: underline; }
+.activity-heading h2 { scroll-margin-top: 7rem; }
 .activity-heading h2 { font-size: clamp(32px, 4vw, 52px); }
 .activity-heading p { margin: 10px 0 26px; }
 .activity-columns { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); gap: 24px; }
@@ -64,7 +67,8 @@ body>main{flex:1 0 auto;min-width:0}
 .purchase-records td, .purchase-records th { padding: 10px 9px 10px 0; border-bottom: 1px solid var(--line); }
 .purchase-records td:last-child, .purchase-records th:last-child { padding-right: 0; text-align: right; white-space: nowrap; }
 .purchase-records td:nth-child(3), .purchase-records th:nth-child(3) { text-align: center; }
-.record-ref, .review-reference { color: var(--muted); font-size: 13px; }
+.record-ref, .record-status, .review-reference { color: var(--muted); font-size: 13px; }
+.record-status { display: block; margin-top: 2px; }
 .record-ref { display: block; margin-top: 2px; overflow-wrap: anywhere; }
 .review-records { padding: 0; margin: 0; list-style: none; }
 .review-records li { padding: 13px 0; border-bottom: 1px solid var(--line); }

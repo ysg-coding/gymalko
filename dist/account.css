@@ -31,9 +31,6 @@
 .account-code-status{font-size:12px;color:#28603a;line-height:1.6}
 .account-code-status:not(:empty){margin:-8px 0 20px}
 .account-form[aria-busy="true"] button[type="submit"]{opacity:1;cursor:wait}
-.account-spinner{width:18px;height:18px;flex-shrink:0;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:account-spin .7s linear infinite}
-@keyframes account-spin{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){.account-spinner{animation:none}}
 .account-feedback{font-size:13px;line-height:1.6;overflow-wrap:anywhere}
 .account-feedback:not(:empty){padding:13px 15px;margin:0 0 20px;border-left:3px solid currentColor}
 .account-feedback.error{background:#fbece9;color:#963429}

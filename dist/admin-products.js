@@ -17,9 +17,9 @@ function catalogView() {
       <td>${history.rating === null ? '—' : history.rating.toFixed(1)}</td>
     </tr>`;
   }).join('');
-  return `<header class="page-heading"><div><h1>Products</h1><p>${products.length} products · USD</p></div></header>
+  return `<header class="page-heading"><div><h1>Products</h1><p>${products.length} products · USD. Purchase counts exclude cancelled and returned orders.</p></div></header>
     <section class="section-panel"><div class="table-scroll" role="region" aria-label="Product history" tabindex="0">
-      <table class="section-table"><thead><tr><th>Product</th><th>Default price</th><th>Orders</th><th>Units sold</th><th>Reviews</th><th>Avg. rating</th></tr></thead>
+      <table class="section-table"><thead><tr><th>Product</th><th>Default price</th><th>Purchases</th><th>Net units</th><th>Reviews</th><th>Avg. rating</th></tr></thead>
       <tbody>${rows}</tbody></table></div></section>`;
 }
 
@@ -38,12 +38,12 @@ export function renderAdminProducts(params) {
   const rows = records.slice(offset, offset + 12).map(record => {
     const order = `<button type="button" class="order-link" data-order="${esc(record.orderId)}">${esc(record.orderId)}</button>`;
     return `<tr><td>${esc(record.date)}</td><td>${order}</td><td>${esc(record.buyer)}</td><td>${esc(record.variant)}</td>
-      ${reviews ? `<td>${record.rating} / 5</td><td>${esc(record.body)}</td>`
-        : `<td>${record.quantity}</td><td>${money(record.unitPrice)}</td><td>${money(record.quantity * record.unitPrice)}</td>`}</tr>`;
+      ${reviews ? `<td>${esc(record.deliveryDate)}</td><td>${record.rating} / 5</td><td>${esc(record.body)}</td>`
+        : `<td>${esc(record.status)}</td><td>${record.quantity}</td><td>${money(record.unitPrice)}</td><td>${money(record.quantity * record.unitPrice)}</td>`}</tr>`;
   }).join('');
-  const columns = reviews ? ['Review date', 'Order', 'Buyer', 'Variant', 'Rating', 'Review'] : ['Order date', 'Order', 'Buyer', 'Variant', 'Quantity', 'Unit price paid', 'Line total'];
+  const columns = reviews ? ['Review date', 'Order', 'Buyer', 'Variant', 'Delivered', 'Rating', 'Review'] : ['Order date', 'Order', 'Buyer', 'Variant', 'Status', 'Quantity', 'Unit price paid', 'Line total'];
   return `<a class="module-back" href="#products">Back to products</a>
-    <header class="page-heading"><div><h1>${esc(product.name)}</h1><p>Demo purchase and review history</p></div>
+    <header class="page-heading"><div><h1>${esc(product.name)}</h1><p>${history.units} net units · Purchase counts exclude cancelled and returned orders.</p></div>
       <a class="module-link" href="index.html#/product/${id}">View product</a></header>
     <section class="section-panel">
       <nav class="module-tabs" aria-label="Product records">

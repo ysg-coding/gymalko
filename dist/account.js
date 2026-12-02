@@ -19,14 +19,13 @@ function accountPage(register) {
     <label for="account-phone">Mobile number <span class="optional">(optional)</span></label>
     <input id="account-phone" name="phone" type="tel" autocomplete="tel" maxlength="30">
   ` : '<label for="account-identifier">Email or mobile number</label><input id="account-identifier" name="identifier" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Email or mobile number" required maxlength="120">';
-  return `<div class="page-wrap account-page">${breadcrumb([[title]])}<section class="account-layout"><div class="account-art"><img src="assets/hero.webp" alt="A dedicated GYMALKO home training space" width="1672" height="941"><div><span class="eyebrow">YOUR SPACE. YOUR STRENGTH.</span><h2>SHOW UP.<br>GET STRONG.<br><em>REPEAT.</em></h2><p>A little commitment.<br>A stronger you.</p></div><span class="account-art-note">GYMALKO / BUILT FOR YOUR NEXT LEVEL</span></div><div class="account-panel"><span class="eyebrow">${register ? 'YOUR NEXT CHAPTER STARTS HERE' : 'GOOD TO HAVE YOU BACK'}</span><h1>${register ? 'START<br><em>STRONG.</em>' : 'WELCOME<br><em>BACK.</em>'}</h1><p>${register ? 'Try the registration form with a sample email address and verification code.' : 'Try the demo login with a sample email address or mobile number.'}</p><form id="${register ? 'register-form' : 'login-form'}" class="account-form">${fields}${register ? '' : '<label for="account-password">Password</label><input id="account-password" name="password" type="password" autocomplete="off" placeholder="Enter your password" required maxlength="128" aria-describedby="account-feedback">'}<div id="account-feedback" class="account-feedback" role="${register ? 'status' : 'alert'}" aria-live="${register ? 'polite' : 'assertive'}" aria-atomic="true"></div><button class="button full" type="submit">${register ? 'Register' : 'Log in'} ${icon('arrow')}</button></form><p class="account-switch">${register ? 'Already have an account? <a href="#/login">Log in</a>' : 'New to GYMALKO? <a href="#/register">Create an account</a>'}</p><a class="account-back" href="#/shop">← Back to the equipment</a></div></section></div>`;
+  return `<div class="page-wrap account-page">${breadcrumb([[title]])}<section class="account-layout"><div class="account-art"><img src="assets/hero.webp" alt="A dedicated GYMALKO home training space" width="1672" height="941"><span class="account-art-note">GYMALKO</span></div><div class="account-panel"><h1>${register ? 'CREATE ACCOUNT' : 'ACCOUNT LOGIN'}</h1><p>${register ? 'Account registration is in preview. Verification emails are not sent and accounts are not created.' : 'Account sign-in is in preview. Please use a placeholder password. Credentials are not verified.'}</p><form id="${register ? 'register-form' : 'login-form'}" class="account-form">${fields}${register ? '' : '<label for="account-password">Password</label><input id="account-password" name="password" type="password" autocomplete="off" placeholder="Enter your password" required maxlength="128" aria-describedby="account-feedback">'}<div id="account-feedback" class="account-feedback" role="${register ? 'status' : 'alert'}" aria-live="${register ? 'polite' : 'assertive'}" aria-atomic="true"></div><button class="button full" type="submit">${register ? 'Register' : 'Log in'} ${icon('arrow')}</button></form><p class="account-switch">${register ? 'Existing customer? <a href="#/login">Log in</a>' : 'New customer? <a href="#/register">Create an account</a>'}</p><a class="account-back" href="#/shop">← Return to catalog</a></div></section></div>`;
 }
 
 export const loginPage = () => accountPage(false);
 export const registerPage = () => accountPage(true);
 
 export function initAccount() {
-  const pendingRegistrations = new WeakSet();
   const account = document.querySelector('.account-menu');
   const trigger = document.querySelector('#account-trigger');
   const links = document.querySelector('#account-links');
@@ -76,16 +75,15 @@ export function initAccount() {
     if (!sendButton) return;
     const form = sendButton.form;
     if (!form.elements.email.reportValidity()) return;
-    form.querySelector('#account-code-status').textContent = 'Code request simulated. This demo does not send email.';
+    form.querySelector('#account-code-status').textContent = 'Verification email is unavailable in this preview.';
     sendButton.textContent = 'Resend code';
     form.elements.code.focus();
   });
 
-  document.addEventListener('submit', async event => {
+  document.addEventListener('submit', event => {
     const form = event.target;
     if (form.id !== 'login-form' && form.id !== 'register-form') return;
     event.preventDefault();
-    if (pendingRegistrations.has(form)) return;
     const identity = form.elements.identifier || form.elements.phone;
     const validIdentity = form.id === 'login-form' ? isAccountIdentifier(identity.value) : !identity.value.trim() || isMobileNumber(identity.value);
     identity.setCustomValidity(validIdentity ? '' : form.id === 'login-form' ? 'Enter a valid email address or mobile number.' : 'Enter a valid mobile number, including your country code for international numbers.');
@@ -93,37 +91,16 @@ export function initAccount() {
     const feedback = form.querySelector('#account-feedback');
     if (form.id === 'login-form') {
       feedback.className = 'account-feedback error';
-      feedback.textContent = 'Incorrect password. Please try again.';
+      feedback.textContent = 'Sign-in is unavailable. Your credentials were not verified.';
       // Credentials stay in the current form only and are discarded on submission.
       const password = form.elements.password;
       password.value = '';
-      password.setAttribute('aria-invalid', 'true');
+      password.removeAttribute('aria-invalid');
       password.focus();
     } else {
-      pendingRegistrations.add(form);
-      const submitButton = form.querySelector('button[type="submit"]');
-      const buttonContent = submitButton.innerHTML;
-      const controls = [...form.querySelectorAll('input, button')].map(control => [control, control.disabled]);
-      form.setAttribute('aria-busy', 'true');
-      feedback.textContent = '';
-      feedback.className = 'account-feedback';
-      form.elements.code.removeAttribute('aria-invalid');
-      controls.forEach(([control]) => { control.disabled = true; });
-      submitButton.innerHTML = '<span>Verifying…</span><span class="account-spinner" aria-hidden="true"></span>';
-      try {
-        // Local delay only; no verification request is sent.
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        if (!form.isConnected) return;
-        feedback.className = 'account-feedback error';
-        feedback.textContent = 'Incorrect verification code. Please try again.';
-        form.elements.code.setAttribute('aria-invalid', 'true');
-      } finally {
-        controls.forEach(([control, disabled]) => { control.disabled = disabled; });
-        submitButton.innerHTML = buttonContent;
-        form.removeAttribute('aria-busy');
-        pendingRegistrations.delete(form);
-        if (form.isConnected) form.elements.code.focus();
-      }
+      feedback.className = 'account-feedback error';
+      feedback.textContent = 'Verification is unavailable. No account was created.';
+      form.elements.code.value = '';
     }
   });
   document.addEventListener('input', event => {

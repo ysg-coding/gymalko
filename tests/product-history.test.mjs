@@ -5,8 +5,9 @@ import { getProductHistory } from '../dist/product-history.js';
 
 const productIds = new Set(orders.flatMap(order => order.items.map(item => item.id)));
 const ordersById = new Map(orders.map(order => [order.id, order]));
+const netOrders = orders.filter(order => !['Cancelled', 'Returned'].includes(order.status));
 
-test('product purchases account for every archived line and unit at its original price', () => {
+test('product purchases reconcile to all active and delivered lines at their archived prices', () => {
   const indexed = new Set();
   let units = 0;
   for (const id of productIds) {
@@ -22,16 +23,23 @@ test('product purchases account for every archived line and unit at its original
       assert.equal(purchase.date, order.placedAt.slice(0, 10));
       assert.equal(purchase.placedAt, order.placedAt);
       assert.equal(purchase.buyer, shopperLabel(order.email));
+      assert.equal(purchase.status, order.status);
+      assert.equal(purchase.deliveryDate, order.deliveryDate);
+      assert.ok(!['Cancelled', 'Returned'].includes(purchase.status));
       assert.match(purchase.buyer, /^Shopper \d+$/);
-      assert.deepEqual(Object.keys(purchase).sort(), ['buyer', 'date', 'orderId', 'placedAt', 'quantity', 'unitPrice', 'variant']);
+      assert.deepEqual(Object.keys(purchase).sort(), ['buyer', 'date', 'deliveryDate', 'orderId', 'placedAt', 'quantity', 'status', 'unitPrice', 'variant']);
       if (index) assert.ok(history.purchases[index - 1].date >= purchase.date);
       const key = [id, order.id, item.variant].join('/');
       assert.ok(!indexed.has(key));
       indexed.add(key);
     }
   }
-  assert.equal(indexed.size, orders.reduce((n, order) => n + order.items.length, 0));
-  assert.equal(units, orders.flatMap(order => order.items).reduce((n, item) => n + item.quantity, 0));
+  assert.equal(indexed.size, netOrders.reduce((n, order) => n + order.items.length, 0));
+  assert.equal(units, netOrders.flatMap(order => order.items).reduce((n, item) => n + item.quantity, 0));
+  const amounts = [...productIds].flatMap(id => getProductHistory(id).purchases)
+    .reduce((sum, line) => sum + line.unitPrice * line.quantity, 0);
+  assert.equal(amounts, netOrders.reduce((sum, order) => sum + order.subtotal, 0));
+  assert.deepEqual([...new Set(netOrders.map(order => order.status))].sort(), ['Delivered', 'Packed', 'Processing', 'Shipped']);
 });
 
 test('every sample review belongs to its purchase, follows delivery, and counts once in the mean', () => {
@@ -46,6 +54,7 @@ test('every sample review belongs to its purchase, follows delivery, and counts 
       const purchase = purchases.find(p => p.orderId === review.orderId && p.variant === review.variant);
       assert.ok(purchase);
       assert.equal(ordersById.get(review.orderId).status, 'Delivered');
+      assert.equal(review.deliveryDate, ordersById.get(review.orderId).deliveryDate);
       assert.equal(review.purchaseDate, purchase.date);
       assert.equal(review.quantity, purchase.quantity);
       assert.equal(review.unitPrice, purchase.unitPrice);

@@ -1,4 +1,5 @@
 import { orders, reportingPeriod, shopperLabel } from './admin-data.js';
+import { offsetDay, stableNumber } from './fulfillment.js';
 
 // Authored examples for the simulated order archive. Each note can be used only
 // once per product, and only for an actual matching line in a delivered order.
@@ -121,21 +122,6 @@ const notes = {
   ]
 };
 
-function stableNumber(text) {
-  let hash = 2166136261;
-  for (const character of text) hash = Math.imul(hash ^ character.charCodeAt(0), 16777619);
-  return hash >>> 0;
-}
-
-function offsetDay(day, count, businessDays = false) {
-  const date = new Date(day + 'T00:00:00Z');
-  while (count > 0) {
-    date.setUTCDate(date.getUTCDate() + 1);
-    if (!businessDays || (date.getUTCDay() !== 0 && date.getUTCDay() !== 6)) count--;
-  }
-  return date.toISOString().slice(0, 10);
-}
-
 function emptyHistory() {
   return { purchases: [], reviews: [], units: 0, rating: null };
 }
@@ -144,22 +130,26 @@ function createHistory() {
   const byProduct = new Map();
   const candidates = new Map();
   for (const order of orders) {
+    if (order.status === 'Cancelled' || order.status === 'Returned') continue;
     const purchaseDate = order.placedAt.slice(0, 10);
-    const deliveryDate = offsetDay(purchaseDate, 5 + stableNumber(order.id) % 3, true);
     for (const { id, variant, quantity, unitPrice } of order.items) {
       if (!byProduct.has(id)) byProduct.set(id, emptyHistory());
       const history = byProduct.get(id);
-      const line = { orderId: order.id, date: purchaseDate, placedAt: order.placedAt, buyer: shopperLabel(order.email), variant, quantity, unitPrice };
+      const line = {
+        orderId: order.id, date: purchaseDate, placedAt: order.placedAt,
+        buyer: shopperLabel(order.email), status: order.status, deliveryDate: order.deliveryDate,
+        variant, quantity, unitPrice
+      };
       history.purchases.push(line);
       history.units += quantity;
-      if (order.status !== 'Delivered' || !notes[id]) continue;
+      if (order.status !== 'Delivered' || !order.deliveryDate || !notes[id]) continue;
       const key = order.id + '/' + id;
-      const date = offsetDay(deliveryDate, 1 + stableNumber(key + '/delay') % 18);
+      const date = offsetDay(order.deliveryDate, 1 + stableNumber(key + '/delay') % 18);
       // The archive closes partway through its last local day. Use completed
       // days only, so no review can fall after the snapshot in any U.S. zone.
       if (date >= reportingPeriod.end) continue;
       if (!candidates.has(id)) candidates.set(id, []);
-      candidates.get(id).push({ line, date, deliveryDate, rank: stableNumber(key + '/review') });
+      candidates.get(id).push({ line, date, rank: stableNumber(key + '/review') });
     }
   }
   for (const [id, history] of byProduct) {
@@ -169,9 +159,9 @@ function createHistory() {
     const samples = notes[id] || [];
     const count = Math.min(samples.length, Math.ceil(eligible.length / 6));
     for (const [i, candidate] of eligible.slice(0, count).entries()) {
-      const { line, date, deliveryDate } = candidate;
+      const { line, date } = candidate;
       const [rating, body] = samples[i];
-      history.reviews.push({ ...line, purchaseDate: line.date, deliveryDate, date, rating, body });
+      history.reviews.push({ ...line, purchaseDate: line.date, date, rating, body });
     }
     history.reviews.sort((a, b) => b.date.localeCompare(a.date) || b.orderId.localeCompare(a.orderId));
     if (count) history.rating = Number((history.reviews.reduce((sum, review) => sum + review.rating, 0) / count).toFixed(1));

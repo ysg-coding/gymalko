@@ -6,6 +6,8 @@ import { loginPage, registerPage, initAccount } from './account.js';
 
 const main = document.querySelector('#main');
 const dialog = document.querySelector('#cart-dialog');
+const navigation = document.querySelector('.header nav');
+const menuTrigger = document.querySelector('[data-action="menu"]');
 const CART_KEY = 'gymalko.cart.v1';
 const ORDER_KEY = 'gymalko.order.v1';
 let storageAvailable = true;
@@ -40,7 +42,7 @@ function notify(message) {
 function updateBadge() {
   const count = totals(cart).count;
   document.querySelector('#bag-count').textContent = count;
-  document.querySelector('[data-action="open-cart"]').setAttribute('aria-label', `Open shopping bag, ${count} items`);
+  document.querySelector('[data-action="open-cart"]').setAttribute('aria-label', `Open shopping bag, ${count} ${count === 1 ? 'item' : 'items'}`);
 }
 function mutateCart(update) {
   function apply() {
@@ -65,17 +67,29 @@ function renderDrawer() {
   document.querySelector('#cart-content').innerHTML = `<div class="drawer-heading"><h2 id="cart-title">YOUR BAG <span>(${t.count})</span></h2><button class="icon-button" data-action="close-cart" aria-label="Close shopping bag">${icon('close')}</button></div>${cart.length ? `<div class="shipping-progress"><p>${icon('truck')} Flat-rate shipping: <strong>${money(t.shipping)}</strong></p></div><div class="drawer-lines">${cartLines(cart)}</div><div class="drawer-bottom"><div class="summary-row"><span>Subtotal</span><strong>${money(t.subtotal)}</strong></div><p>Flat-rate shipping of $7.00 is added at checkout.</p>${buttonLink('#/checkout', 'Continue to checkout', 'full')}<a class="view-bag" href="#/cart">View your bag</a></div>` : `<div class="drawer-empty">${emptyCart()}</div>`}`;
 }
 function openCart() { renderDrawer(); if (!dialog.open) dialog.showModal(); }
+function setNavigationOpen(open) {
+  navigation.classList.toggle('open', open);
+  menuTrigger.setAttribute('aria-expanded', String(open));
+  menuTrigger.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+}
 function currentRoute() {
   const hash = location.hash.slice(1) || '/';
   const [path, query = ''] = hash.split('?');
   return { path, params: new URLSearchParams(query) };
 }
+function focusReviews() {
+  const { path, params } = currentRoute();
+  if (!path.startsWith('/product/') || params.get('section') !== 'reviews') return false;
+  const heading = document.getElementById('activity-title');
+  if (!heading) return false;
+  heading.focus({ preventScroll: true });
+  heading.scrollIntoView({ block: 'start', behavior: 'instant' });
+  return true;
+}
 function render({ focus = true } = {}) {
   closeCart();
   const { path, params } = currentRoute();
-  const navigation = document.querySelector('.header nav');
-  navigation.classList.remove('open');
-  document.querySelector('[data-action="menu"]').setAttribute('aria-expanded', 'false');
+  setNavigationOpen(false);
   let page;
   let title;
   if (path === '/') { page = homePage(); title = 'Home gym equipment'; }
@@ -106,7 +120,7 @@ function render({ focus = true } = {}) {
   }
   if (path === '/checkout' && cart.length) document.querySelector('#shipping-cost').textContent = money(totals(cart).shipping);
   updateBadge();
-  if (focus) {
+  if (!focusReviews() && focus) {
     window.scrollTo({ top: 0, behavior: 'instant' });
     if (!(path === '/shop' && params.has('search'))) main.focus({ preventScroll: true });
   }
@@ -121,7 +135,7 @@ function refreshCatalog(updateURL = true) {
   if (sort === 'low') matches.sort((a, b) => a.price - b.price);
   if (sort === 'high') matches.sort((a, b) => b.price - a.price);
   if (sort === 'name') matches.sort((a, b) => a.name.localeCompare(b.name));
-  results.innerHTML = matches.length ? matches.map(productCard).join('') : `<div class="no-results"><h2>NO MATCHES. NEW POSSIBILITIES.</h2><p>Try “dumbbells”, “bench” or explore all equipment.</p><button class="button outline" data-action="reset-filters">Clear filters</button></div>`;
+  results.innerHTML = matches.length ? matches.map(productCard).join('') : `<div class="no-results"><h2>NO PRODUCTS FOUND</h2><p>Try “dumbbells”, “bench” or explore all equipment.</p><button class="button outline" data-action="reset-filters">Clear filters</button></div>`;
   document.querySelector('#result-count').textContent = `${matches.length} ${matches.length === 1 ? 'product' : 'products'}${query ? ` for “${query}”` : ''}`;
   if (updateURL) {
     const params = new URLSearchParams();
@@ -169,8 +183,9 @@ document.addEventListener('click', async event => {
   const anchor = event.target.closest('a[href^="#/"]');
   if (anchor && dialog.open) closeCart();
   if (anchor?.hash === location.hash) {
-    document.querySelector('.header nav').classList.remove('open');
-    document.querySelector('[data-action="menu"]').setAttribute('aria-expanded', 'false');
+    if (navigation.classList.contains('open') && navigation.contains(anchor)) main.focus({ preventScroll: true });
+    setNavigationOpen(false);
+    if (focusReviews()) event.preventDefault();
   }
   const target = event.target.closest('[data-action]');
   if (!target) return;
@@ -178,8 +193,7 @@ document.addEventListener('click', async event => {
   if (action === 'open-cart') openCart();
   if (action === 'close-cart') closeCart();
   if (action === 'menu') {
-    const isOpen = document.querySelector('.header nav').classList.toggle('open');
-    target.setAttribute('aria-expanded', String(isOpen));
+    setNavigationOpen(!navigation.classList.contains('open'));
   }
   if (action === 'quick-add') {
     try { await mutateCart(current => addItem(current, target.dataset.id, target.dataset.variant, 1)); openCart(); }
@@ -214,7 +228,10 @@ document.addEventListener('click', async event => {
 });
 dialog.addEventListener('click', event => { if (event.target === dialog && event.clientX < dialog.getBoundingClientRect().left) closeCart(); });
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape') { document.querySelector('.header nav').classList.remove('open'); document.querySelector('[data-action="menu"]').setAttribute('aria-expanded', 'false'); }
+  if (event.key === 'Escape' && navigation.classList.contains('open')) {
+    if (navigation.contains(document.activeElement)) menuTrigger.focus({ preventScroll: true });
+    setNavigationOpen(false);
+  }
 });
 document.addEventListener('input', event => {
   if (event.target.id === 'catalog-search') refreshCatalog();
@@ -234,7 +251,13 @@ document.addEventListener('submit', async event => {
   event.preventDefault();
   for (const input of form.querySelectorAll('input[required],textarea[required]')) {
     if (['checkbox', 'radio'].includes(input.type)) continue;
-    if (!input.value.trim()) { input.setCustomValidity('Please fill out this field.'); input.reportValidity(); return; }
+    const value = input.value.trim();
+    if (!value) { input.setCustomValidity('Please fill out this field.'); input.reportValidity(); return; }
+    if (input.minLength > 0 && value.length < input.minLength) {
+      input.setCustomValidity(`Enter at least ${input.minLength} characters, excluding leading and trailing spaces.`);
+      input.reportValidity();
+      return;
+    }
   }
   if (!form.reportValidity()) return;
   if (form.id === 'product-form') {
@@ -244,10 +267,14 @@ document.addEventListener('submit', async event => {
   }
   if (form.id === 'contact-form') {
     const data = new FormData(form);
+    const subject = 'GYMALKO inquiry — ' + data.get('topic');
+    const body = data.get('message').trim() + '\r\n\r\n' + data.get('name').trim() + '\r\n' + data.get('email').trim();
+    const mailto = 'mailto:info@gymalko.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
     form.hidden = true;
     const success = document.querySelector('#contact-success');
     success.hidden = false;
-    success.innerHTML = `<div class="success-icon">${icon('check')}</div><h3>Thanks, ${esc(data.get('name').trim())}.</h3><p>Your demo inquiry is complete.</p><button class="button outline" type="button" id="another-message">Write another message</button>`;
+    success.innerHTML = `<div class="success-icon">${icon('check')}</div><h3 tabindex="-1">Inquiry prepared</h3><p>Open your email app to send this message to GYMALKO.</p><a class="button" href="${esc(mailto)}">Open email app</a> <button class="button outline" type="button" id="another-message">Start another inquiry</button>`;
+    success.querySelector('h3').focus();
     document.querySelector('#another-message').addEventListener('click', () => { success.hidden = true; form.hidden = false; form.reset(); form.querySelector('input').focus(); });
   }
   if (form.id === 'checkout-form') {
