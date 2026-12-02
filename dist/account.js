@@ -30,21 +30,25 @@ export function initAccount() {
   const account = document.querySelector('.account-menu');
   const trigger = document.querySelector('#account-trigger');
   const links = document.querySelector('#account-links');
+  let openedByClick = false;
   function setOpen(open) {
     trigger.setAttribute('aria-expanded', String(open));
     links.hidden = !open;
+    if (!open) openedByClick = false;
   }
   const close = () => setOpen(false);
   account.addEventListener('pointerenter', event => {
     if (event.pointerType === 'mouse') setOpen(true);
   });
   account.addEventListener('pointerleave', event => {
-    if (event.pointerType === 'mouse' && !links.contains(document.activeElement)) close();
+    if (event.pointerType === 'mouse' && !openedByClick && !links.contains(document.activeElement)) close();
   });
   trigger.addEventListener('click', event => {
-    // Mouse hover already opens the list; clicks also support touch and keyboards.
+    // A mouse click can keep the hover menu open. The next click closes it.
     const mouseClick = event.detail > 0 && matchMedia('(hover: hover) and (pointer: fine)').matches;
-    setOpen(mouseClick || links.hidden);
+    const open = mouseClick ? !openedByClick : links.hidden;
+    setOpen(open);
+    openedByClick = open;
   });
   trigger.addEventListener('keydown', event => {
     if (event.key === 'ArrowDown') {

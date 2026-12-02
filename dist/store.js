@@ -18,7 +18,7 @@ export function addItem(cart, id, variant, quantity = 1) {
   return next;
 }
 export function setQuantity(cart, key, quantity) {
-  if (!Number.isFinite(quantity)) return cart;
+  if (!Number.isInteger(quantity)) return cart;
   if (quantity <= 0) return cart.filter(item => item.key !== key);
   return cart.map(item => item.key === key ? { ...item, quantity: Math.min(MAX_QUANTITY, Math.floor(quantity)) } : item);
 }
@@ -36,9 +36,9 @@ export function totals(cart) {
   const shipping = subtotal === 0 ? 0 : 700;
   return { subtotal, shipping, total: subtotal + shipping, count: cart.reduce((sum, item) => sum + item.quantity, 0) };
 }
-export function createOrder(cart, customer) {
+export function createOrder(cart) {
   const items = sanitizeCart(cart);
   if (!items.length) throw new Error('Your bag is empty. Add some equipment before placing an order.');
   const timestamp = Date.now();
-  return { id: createOrderReference(timestamp), date: new Date(timestamp).toISOString(), customer: String(customer).trim().slice(0, 80), items, ...totals(items) };
+  return { id: createOrderReference(timestamp), date: new Date(timestamp).toISOString(), items, ...totals(items) };
 }

@@ -35,6 +35,16 @@ assert.ok(confirmationPage(receipt).includes(receipt.id));
 const entry = await readFile(resolve(dist, 'index.html'), 'utf8');
 const admin = await readFile(resolve(dist, 'admin.html'), 'utf8');
 for (const document of [entry, admin]) assert.match(document, /<title>[^<]*GYMALKO[^<]*<\/title>/);
+const sidebar = admin.match(/<nav aria-label="Administration">([\s\S]*?)<\/nav>/)?.[1] ?? '';
+const menu = [...sidebar.matchAll(/<a\b([^>]*)>[\s\S]*?<\/svg>([^<]+)/g)];
+assert.deepEqual(menu.map(([, , label]) => label), [
+  'Overview', 'Orders', 'Products', 'Customers', 'Marketing', 'Discounts', 'Analytics', 'Blog', 'Finances'
+]);
+for (const [, attributes] of menu) {
+  const target = attributes.match(/href="([^"]+)"/)?.[1];
+  if (!target) assert.match(attributes, /aria-disabled="true"/);
+  else if (target.startsWith('#')) assert.ok(admin.includes(`id="${target.slice(1)}"`), `Missing navigation target ${target}`);
+}
 for (const id of ['metrics', 'activity-chart', 'order-rows', 'date-range-form', 'order-detail']) {
   assert.ok(admin.includes(`id="${id}"`), `Order dashboard is missing ${id}`);
 }

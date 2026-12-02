@@ -1,24 +1,34 @@
 import { products, productById, defaultVariant, money, escapeHTML as esc } from './data.js';
 import { addItem, setQuantity, sanitizeCart, totals, createOrder } from './store.js';
 import { homePage, shopPage, productPage, aboutPage, contactPage, cartPage, checkoutPage, confirmationPage, notFoundPage } from './pages.js';
-import { productCard, cartLines, emptyCart, icon, buttonLink } from './components.js';
+import { productCard, cartLines, emptyCart, icon, buttonLink, summary } from './components.js';
 import { loginPage, registerPage, initAccount } from './account.js';
 
 const main = document.querySelector('#main');
 const dialog = document.querySelector('#cart-dialog');
 const CART_KEY = 'gymalko.cart.v1';
 const ORDER_KEY = 'gymalko.order.v1';
-let cart = [];
+let storageAvailable = true;
+function storedCart(fallback) {
+  if (!storageAvailable) return fallback;
+  let raw;
+  try { raw = localStorage.getItem(CART_KEY); }
+  catch { storageAvailable = false; return fallback; }
+  try { return sanitizeCart(JSON.parse(raw)); }
+  catch { return []; }
+}
+let cart = storedCart([]);
 let lastOrder = null;
 let toastTimer;
 let ordering = false;
-try { cart = sanitizeCart(JSON.parse(localStorage.getItem(CART_KEY))); } catch { /* A blocked or damaged store starts with an empty bag. */ }
 try {
   const saved = JSON.parse(sessionStorage.getItem(ORDER_KEY));
-  if (saved?.id && /^GA-[A-Z0-9-]+$/.test(saved.id) && typeof saved.customer === 'string' && Number.isFinite(Date.parse(saved.date))) {
+  if (saved?.id && /^GA-[A-Z0-9]+-[A-Z0-9]{4}$/.test(saved.id) && Number.isFinite(Date.parse(saved.date))) {
     const items = sanitizeCart(saved.items);
-    if (items.length) lastOrder = { id: saved.id, customer: saved.customer.slice(0, 80), date: saved.date, items, ...totals(items) };
+    if (items.length) lastOrder = { id: saved.id, date: saved.date, items, ...totals(items) };
   }
+  if (saved && !lastOrder) sessionStorage.removeItem(ORDER_KEY);
+  if (lastOrder && Object.hasOwn(saved, 'customer')) sessionStorage.setItem(ORDER_KEY, JSON.stringify(lastOrder));
 } catch { /* Session receipt is optional. */ }
 
 function notify(message) {
@@ -33,9 +43,22 @@ function updateBadge() {
   document.querySelector('#bag-count').textContent = count;
   document.querySelector('[data-action="open-cart"]').setAttribute('aria-label', `Open shopping bag, ${count} items`);
 }
-function saveCart() {
-  try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch { notify('Your bag is available for this visit. Browser storage is unavailable.'); }
-  updateBadge();
+function mutateCart(update) {
+  function apply() {
+    const next = update(storedCart(cart));
+    if (storageAvailable) {
+      try {
+        if (next.length) localStorage.setItem(CART_KEY, JSON.stringify(next));
+        else localStorage.removeItem(CART_KEY);
+      } catch {
+        storageAvailable = false;
+        notify('Your bag is available for this visit. Browser storage is unavailable.');
+      }
+    }
+    changeCart(next);
+  }
+  // Serialize read-modify-write operations from different tabs on the same origin.
+  return navigator.locks ? navigator.locks.request(CART_KEY, apply) : apply();
 }
 function closeCart() { if (dialog.open) dialog.close(); }
 function renderDrawer() {
@@ -77,6 +100,8 @@ function render({ focus = true } = {}) {
     if (active) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
   });
   if (path === '/shop') {
+    const sort = params.get('sort');
+    if (['low', 'high', 'name'].includes(sort)) document.querySelector('#catalog-sort').value = sort;
     refreshCatalog(false);
     if (params.has('search')) document.querySelector('#catalog-search').focus({ preventScroll: true });
   }
@@ -103,27 +128,28 @@ function refreshCatalog(updateURL = true) {
     const params = new URLSearchParams();
     if (category !== 'All equipment') params.set('category', category);
     if (query) params.set('search', document.querySelector('#catalog-search').value.trim());
+    if (sort !== 'featured') params.set('sort', sort);
     history.replaceState(null, '', `#/shop${params.size ? '?' + params : ''}`);
   }
 }
 function changeCart(nextCart) {
+  if (JSON.stringify(nextCart) === JSON.stringify(cart)) return;
   const wasOpen = dialog.open;
   const active = document.activeElement;
   const focusKey = active?.dataset?.key;
   const focusLabel = active?.getAttribute('aria-label');
   const route = currentRoute().path;
-  const formValues = [...document.querySelectorAll('#checkout-form input, #checkout-form select')].map(input => ({ name: input.name, value: input.value, checked: input.checked }));
   const position = window.scrollY;
-  cart = nextCart; saveCart();
+  cart = nextCart;
+  updateBadge();
   if (route === '/cart') main.innerHTML = cartPage(cart);
   if (route === '/checkout') {
-    main.innerHTML = checkoutPage(cart);
-    if (cart.length) {
-      document.querySelector('#shipping-cost').textContent = money(totals(cart).shipping);
-      for (const input of document.querySelectorAll('#checkout-form input, #checkout-form select')) {
-        const saved = formValues.find(value => value.name === input.name);
-        if (saved) { input.value = saved.value; if (input.type === 'checkbox') input.checked = saved.checked; }
-      }
+    const preview = document.querySelector('.checkout-summary');
+    if (cart.length && preview) {
+      preview.innerHTML = `<div class="checkout-preview">${cartLines(cart, true)}</div>${summary(cart, false)}`;
+    } else {
+      main.innerHTML = checkoutPage(cart);
+      if (cart.length) document.querySelector('#shipping-cost').textContent = money(totals(cart).shipping);
     }
   }
   if (wasOpen) {
@@ -131,14 +157,14 @@ function changeCart(nextCart) {
     const candidates = [...dialog.querySelectorAll('button[data-key]')];
     (candidates.find(el => el.dataset.key === focusKey && el.getAttribute('aria-label') === focusLabel && !el.disabled) || dialog.querySelector('[data-action="close-cart"]')).focus({ preventScroll: true });
   }
-  else if (['/cart', '/checkout'].includes(route)) {
+  else if (route === '/cart' || (route === '/checkout' && !active?.isConnected)) {
     const candidates = [...main.querySelectorAll('button[data-key]')];
     (candidates.find(el => el.dataset.key === focusKey && el.getAttribute('aria-label') === focusLabel && !el.disabled) || candidates[0] || main).focus({ preventScroll: true });
     window.scrollTo({ top: position, behavior: 'instant' });
   }
 }
 
-document.addEventListener('click', event => {
+document.addEventListener('click', async event => {
   const skip = event.target.closest('.skip-link');
   if (skip) { event.preventDefault(); main.focus(); return; }
   const anchor = event.target.closest('a[href^="#/"]');
@@ -157,16 +183,24 @@ document.addEventListener('click', event => {
     target.setAttribute('aria-expanded', String(isOpen));
   }
   if (action === 'quick-add') {
-    try { cart = addItem(cart, target.dataset.id, target.dataset.variant, 1); saveCart(); openCart(); }
+    try { await mutateCart(current => addItem(current, target.dataset.id, target.dataset.variant, 1)); openCart(); }
     catch (error) { notify(error.message); }
   }
-  if (action === 'cart-quantity') changeCart(setQuantity(cart, target.dataset.key, Number(target.dataset.quantity)));
-  if (action === 'remove') { changeCart(setQuantity(cart, target.dataset.key, 0)); notify('Item removed from your bag.'); }
+  if (action === 'cart-quantity') {
+    await mutateCart(current => {
+      const line = current.find(item => item.key === target.dataset.key);
+      return line ? setQuantity(current, line.key, line.quantity + Number(target.dataset.delta)) : current;
+    });
+  }
+  if (action === 'remove') { await mutateCart(current => setQuantity(current, target.dataset.key, 0)); notify('Item removed from your bag.'); }
   if (action === 'category' || action === 'reset-filters') {
     const category = action === 'reset-filters' ? 'All equipment' : target.dataset.category;
     document.querySelector('#catalog-results').dataset.category = category;
     document.querySelectorAll('.filter-tab').forEach(el => { el.classList.toggle('active', el.dataset.category === category); el.setAttribute('aria-pressed', String(el.dataset.category === category)); });
-    if (action === 'reset-filters') document.querySelector('#catalog-search').value = '';
+    if (action === 'reset-filters') {
+      document.querySelector('#catalog-search').value = '';
+      document.querySelector('#catalog-sort').value = 'featured';
+    }
     refreshCatalog();
   }
   if (action === 'product-quantity') {
@@ -195,7 +229,7 @@ document.addEventListener('change', event => {
     document.querySelector('#detail-compare').textContent = p.compare && event.target.value === defaultVariant(p) ? money(p.compare) : '';
   }
 });
-document.addEventListener('submit', event => {
+document.addEventListener('submit', async event => {
   const form = event.target;
   if (!['product-form', 'contact-form', 'checkout-form'].includes(form.id)) return;
   event.preventDefault();
@@ -204,12 +238,13 @@ document.addEventListener('submit', event => {
     if (!input.value.trim()) { input.setCustomValidity('Please fill out this field.'); input.reportValidity(); return; }
   }
   if (!form.reportValidity()) return;
-  const data = new FormData(form);
   if (form.id === 'product-form') {
-    try { cart = addItem(cart, form.dataset.id, data.get('variant'), Number(data.get('quantity'))); saveCart(); openCart(); }
+    const data = new FormData(form);
+    try { await mutateCart(current => addItem(current, form.dataset.id, data.get('variant'), Number(data.get('quantity')))); openCart(); }
     catch (error) { notify(error.message); }
   }
   if (form.id === 'contact-form') {
+    const data = new FormData(form);
     form.hidden = true;
     const success = document.querySelector('#contact-success');
     success.hidden = false;
@@ -220,18 +255,28 @@ document.addEventListener('submit', event => {
     if (ordering) return;
     try {
       ordering = true;
-      lastOrder = createOrder(cart, data.get('firstName'));
+      const reviewed = JSON.stringify(cart);
+      let submitted = false;
+      await mutateCart(current => {
+        if (JSON.stringify(current) !== reviewed) return current;
+        lastOrder = createOrder(current);
+        submitted = true;
+        return [];
+      });
+      if (!submitted) {
+        notify('Your bag changed in another tab. Review the updated items before checking out.');
+        return;
+      }
       try { sessionStorage.setItem(ORDER_KEY, JSON.stringify(lastOrder)); } catch { /* In-memory receipt remains available. */ }
-      cart = []; saveCart();
       location.hash = '/confirmation';
-    } catch (error) { document.querySelector('#checkout-error').textContent = error.message; }
+    } catch (error) { notify(error.message); }
     finally { ordering = false; }
   }
 });
 window.addEventListener('hashchange', () => render());
 window.addEventListener('storage', event => {
   if (event.key === CART_KEY || event.key === null) {
-    try { changeCart(sanitizeCart(JSON.parse(localStorage.getItem(CART_KEY)))); } catch { changeCart([]); }
+    changeCart(storedCart(cart));
   }
 });
 
@@ -246,9 +291,9 @@ if (context?.registerTool) {
       description: 'Add a GYMALKO catalog product and its exact variant to this browser’s local demonstration shopping bag. Opens the bag; does not place an order.',
       inputSchema: { type: 'object', properties: { productId: { type: 'string', enum: products.map(p => p.id) }, variant: { type: 'string' }, quantity: { type: 'integer', minimum: 1, maximum: 20 } }, required: ['productId', 'variant', 'quantity'], additionalProperties: false },
       annotations: { readOnlyHint: false, untrustedContentHint: false },
-      execute(input) {
+      async execute(input) {
         if (!input || typeof input !== 'object' || !Number.isInteger(input.quantity) || input.quantity < 1 || input.quantity > 20) throw new Error('Quantity must be an integer between 1 and 20.');
-        cart = addItem(cart, input.productId, input.variant, input.quantity); saveCart(); openCart();
+        await mutateCart(current => addItem(current, input.productId, input.variant, input.quantity)); openCart();
         return { itemCount: totals(cart).count, subtotal: totals(cart).subtotal, currency: 'USD', unit: 'cents' };
       }
     }, { signal: lifecycle.signal })).catch(() => {});

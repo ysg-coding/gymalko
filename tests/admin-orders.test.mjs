@@ -42,6 +42,31 @@ test('weekly chart includes both partial boundary weeks and conserves all orders
   assert.equal(weeks.reduce((sum, week) => sum + week.count, 0), orders.length);
   assert.ok(new Set(weeks.slice(1, -1).map(w => w.count)).size > 3);
 });
+test('partial weeks use local dates through the U.S. autumn clock change', () => {
+  const source = [
+    { placedAt: '2026-11-01T23:55:00-08:00' },
+    { placedAt: '2026-11-02T00:05:00-05:00' },
+    { placedAt: '2026-11-03T10:20:00-05:00' }
+  ];
+  const buckets = weeklyActivity(source, { start: '2026-11-01', end: '2026-11-02' });
+  assert.deepEqual(buckets.map(({ label, range, count }) => [label, range, count]), [
+    ['Nov 1', 'Nov 1', 1], ['Nov 2', 'Nov 2', 1]
+  ]);
+  const timeZone = 'America/New_York';
+  assert.match(localOrderTime({ timeZone, placedAt: '2026-11-01T01:30:00-04:00' }), /1:30 AM.*EDT/);
+  assert.match(localOrderTime({ timeZone, placedAt: '2026-11-01T01:30:00-05:00' }), /1:30 AM.*EST/);
+});
+
+test('the final local day uses only time windows already open at the fixed snapshot', () => {
+  const lastDay = orders.filter(order => order.placedAt.startsWith(reportingPeriod.end));
+  const cutoff = Date.parse('2026-12-02T16:30:00+08:00');
+  assert.ok(lastDay.length >= 3 && lastDay.length <= 6);
+  for (const order of lastDay) {
+    assert.ok(order.placedAt.slice(11, 19) > '00:00:00');
+    assert.ok(Date.parse(order.placedAt) < cutoff);
+  }
+  assert.equal(new Set(lastDay.map(order => Date.parse(order.placedAt))).size, lastDay.length);
+});
 test('repeat customers keep their identity and address with a minimum two-week interval', () => {
   const history = new Map();
   for (const order of filterOrders(orders, { sort: 'oldest' })) {
@@ -70,7 +95,7 @@ test('US local dates and evening bias hold and historical orders are all deliver
     if (hour >= 18 && hour <= 22) evening++;
     assert.equal(order.status, 'Delivered');
     assert.ok(order.placedAt.slice(0, 10) >= '2026-06-01' && order.placedAt.slice(0, 10) <= '2026-12-02');
-    assert.ok(Date.parse(order.placedAt) <= Date.parse('2026-12-02T16:00:00+08:00'));
+    assert.ok(Date.parse(order.placedAt) <= Date.parse('2026-12-02T16:30:00+08:00'));
   }
   assert.ok(evening > orders.length * 0.4);
 });

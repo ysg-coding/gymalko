@@ -16,6 +16,7 @@ test('matching variants merge and different weights remain separate', () => {
 test('quantity limits, removal and rejected catalog choices', () => {
   const cart = addItem([], dumbbell, single, 99);
   assert.equal(cart[0].quantity, 20);
+  assert.deepEqual(setQuantity(cart, cart[0].key, 0.5), cart);
   assert.equal(setQuantity(cart, cart[0].key, 0).length, 0);
   assert.throws(() => addItem([], 'missing', single, 1));
   assert.throws(() => addItem([], dumbbell, 'unknown', 1));
@@ -40,11 +41,11 @@ test('totals apply the catalog price and $7 flat shipping to each nonempty order
 test('checkout takes a cart snapshot and encodes the purchase time in the reference', () => {
   assert.throws(() => createOrder([], 'Avery'));
   const cart = addItem([], dumbbell, single, 1);
-  const order = createOrder(cart, 'Avery');
+  const order = createOrder(cart);
   assert.match(order.id, /^GA-[A-Z0-9]+-[A-Z0-9]{4}$/);
   assert.equal(parseInt(order.id.split('-')[1], 36), Date.parse(order.date));
   assert.equal(order.total, 5600);
   cart[0].quantity = 10;
   assert.equal(order.items[0].quantity, 1);
-  assert.equal(order.customer, 'Avery');
+  assert.deepEqual(Object.keys(order).sort(), ['count', 'date', 'id', 'items', 'shipping', 'subtotal', 'total']);
 });

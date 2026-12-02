@@ -2,18 +2,22 @@ import { orders, reportingPeriod, ordersInPeriod, validatePeriod, pageNumbers, f
 import { money, escapeHTML as esc } from './data.js';
 
 const state = { search: '', month: 'all', status: 'All', sort: 'newest', page: 1 };
-let selectedPeriod = { ...reportingPeriod };
-const periodOrders = () => ordersInPeriod(orders, selectedPeriod);
+let selectedPeriod = reportingPeriod;
+let scopedOrders = orders;
 const pageSize = 15;
 const dialog = document.querySelector('#order-dialog');
-const shortDate = value => new Intl.DateTimeFormat('en-US', {
+const dateFormat = new Intl.DateTimeFormat('en-US', {
   month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'
-}).format(new Date(value));
+});
+const shortDate = value => dateFormat.format(new Date(value));
+const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const chart = document.querySelector('#activity-chart');
+let weeks = [];
+let chartWidth = 0;
 const paths = {
   box: '<path d="m4 7 8-4 8 4v11l-8 4-8-4V7Zm0 0 8 4 8-4M12 11v11M8 5l8 4"/>',
   value: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.01M18 12h.01"/>',
   average: '<path d="M4 18V9m8 9V4m8 14v-6M2 21h20"/>',
-  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   close: '<path d="m6 6 12 12M6 18 18 6"/>',
   arrow: '<path d="m9 5 7 7-7 7"/>',
   check: '<path d="m5 12 4 4L19 6"/>',
@@ -23,57 +27,113 @@ const badge = status => `<span class="status-badge ${status.toLowerCase()}"><i a
 const initials = name => name.split(' ').map(part => part[0]).join('');
 
 function renderOverview() {
-  const scopedOrders = periodOrders();
   const metrics = orderMetrics(scopedOrders);
-  const monthKeys = [...new Set(scopedOrders.map(order => order.placedAt.slice(0, 7)))].sort();
-  document.querySelector('#month-filter').innerHTML = '<option value="all">All months in period</option>' + monthKeys.toReversed().map(month => `<option value="${month}">${new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(month + '-01'))}</option>`).join('');
-  document.querySelector('.nav-count').textContent = metrics.count;
-  document.querySelector('#orders-heading span').textContent = metrics.count;
-  document.querySelector('.activity-total strong').textContent = metrics.count;
-  document.querySelector('.activity-total>span').innerHTML = `orders across<br>${selectedPeriod.days} days`;
+  const monthKeys = [...new Set(scopedOrders.map(order => order.placedAt.slice(0, 7)))].sort().reverse();
+  document.querySelector('#month-filter').innerHTML = '<option value="all">All months in period</option>' + monthKeys.map(month => `<option value="${month}">${monthFormat.format(new Date(month + '-01'))}</option>`).join('');
   document.querySelector('#reporting-period').textContent = `${shortDate(selectedPeriod.start)} – ${shortDate(selectedPeriod.end)}`;
-  document.querySelector('.activity-copy>.overline').textContent = 'REPORTING PERIOD · ' + selectedPeriod.days + ' DAYS';
-  document.querySelector('#orders-period').textContent = document.querySelector('#reporting-period').textContent;
   const cards = [
-    { title: 'Total orders', value: metrics.count, icon: 'box', note: `${selectedPeriod.days} days · ${(metrics.count / selectedPeriod.days).toFixed(1)} orders per day`, accent: '' },
-    { title: 'Order value', value: money(metrics.revenue), icon: 'value', note: 'Includes $7 shipping per order', accent: '' },
-    { title: 'Avg. order value', value: money(metrics.average), icon: 'average', note: `Across all ${metrics.count} orders`, accent: '' },
-    { title: 'Delivered', value: metrics.delivered, icon: 'check', note: 'All historical orders completed', accent: '' },
+    { title: 'Total orders', value: metrics.count, icon: 'box' },
+    { title: 'Order value', value: money(metrics.revenue), icon: 'value' },
+    { title: 'Avg. order value', value: money(metrics.average), icon: 'average' },
+    { title: 'Delivered', value: metrics.delivered, icon: 'check' },
   ];
-  document.querySelector('#metrics').innerHTML = cards.map(card => `<article class="metric ${card.accent}"><div class="metric-label"><h2>${card.title}</h2><span>${icon(card.icon)}</span></div><strong>${card.value}</strong><p>${card.note}</p></article>`).join('');
-  const weeks = weeklyActivity(scopedOrders, selectedPeriod);
+  document.querySelector('#metrics').innerHTML = cards.map(card => `<article class="metric"><div class="metric-label"><h2>${card.title}</h2><span>${icon(card.icon)}</span></div><strong>${card.value}</strong></article>`).join('');
+  weeks = weeklyActivity(scopedOrders, selectedPeriod);
+  renderChart();
+}
+
+function renderChart() {
+  chartWidth = Math.max(240, Math.round(chart.getBoundingClientRect().width));
   const peak = Math.max(...weeks.map(week => week.count));
   const ceiling = Math.max(4, Math.ceil(peak / 4) * 4);
-  const slot = 608 / weeks.length;
-  document.querySelector('#peak-label').textContent = `Peak week · ${peak} orders`;
-  document.querySelector('#activity-chart').innerHTML = `<svg viewBox="0 0 650 130" role="img" aria-labelledby="chart-title chart-desc"><title id="chart-title">Weekly orders, ${shortDate(selectedPeriod.start)} to ${shortDate(selectedPeriod.end)}</title><desc id="chart-desc">${weeks.map(week => `Week of ${week.label}: ${week.count} orders`).join('; ')}. Boundary weeks may be partial.</desc>${[0, 1, 2, 3, 4].map(level => `<line x1="28" y1="${101 - level * 21}" x2="645" y2="${101 - level * 21}" stroke="#e9eef1" stroke-dasharray="3 4"/><text x="2" y="${105 - level * 21}" fill="#637681" font-size="10">${level * ceiling / 4}</text>`).join('')}${weeks.map((week, index) => { const height = week.count / ceiling * 84; const x = 32 + index * slot; return `<g><title>Week of ${week.label}: ${week.count} orders</title><rect x="${x + 7}" y="${101 - height}" width="${slot - 14}" height="${height}" rx="3" fill="${week.count === peak ? '#258e81' : index === weeks.length - 1 ? '#314e60' : '#a4d8ce'}"/><text x="${x + slot / 2}" y="${95 - height}" text-anchor="middle" fill="#617583" font-size="10">${week.count}</text>${index % 3 === 0 || index === weeks.length - 1 ? `<text x="${x + slot / 2}" y="122" text-anchor="middle" fill="#637681" font-size="9">${week.label}</text>` : ''}</g>`; }).join('')}</svg>`;
+  const slot = (chartWidth - 58) / weeks.length;
+  const step = Math.max(1, Math.ceil(57 / slot));
+  const barWidth = Math.min(48, slot * 0.64);
+  const peakLabel = document.querySelector('#peak-label');
+  if (peakLabel) peakLabel.textContent = `Peak week · ${peak} orders`;
+  const grid = [0, 1, 2, 3, 4].map(level => {
+    const y = 101 - level * 21;
+    return `<line x1="28" y1="${y}" x2="${chartWidth - 10}" y2="${y}" stroke="var(--chart-grid)" stroke-dasharray="3 4"/>
+      <text x="2" y="${y + 4}" fill="var(--chart-label)" font-size="11">${level * ceiling / 4}</text>`;
+  }).join('');
+  const bars = weeks.map((week, index) => {
+    const height = week.count / ceiling * 84;
+    const center = 31 + (index + 0.5) * slot;
+    const last = weeks.length - 1;
+    const showDate = index === last || (index % step === 0 && last - index >= step);
+    const showValue = slot >= 25 || (week.count === peak && peak > 0);
+    return `<g><title>${week.range}: ${week.count} orders</title>
+      <rect x="${center - barWidth / 2}" y="${101 - height}" width="${barWidth}" height="${height}" rx="2" fill="var(${week.count === peak ? '--chart-peak' : '--chart-bar'})"/>
+      ${showValue ? `<text x="${center}" y="${96 - height}" text-anchor="middle" fill="var(--chart-label)" font-size="11">${week.count}</text>` : ''}
+      ${showDate ? `<text x="${center}" y="122" text-anchor="middle" fill="var(--chart-label)" font-size="11">${week.label}</text>` : ''}</g>`;
+  }).join('');
+  chart.innerHTML = `<svg viewBox="0 0 ${chartWidth} 130" role="img" aria-labelledby="chart-title" aria-describedby="chart-desc">
+    <title id="chart-title">Weekly orders, ${shortDate(selectedPeriod.start)} to ${shortDate(selectedPeriod.end)}</title>
+    <desc id="chart-desc">${weeks.map(week => `${week.range}: ${week.count} orders`).join('. ')}</desc>${grid}${bars}</svg>`;
 }
 
 function renderTable() {
-  const matches = filterOrders(periodOrders(), state);
+  const filtered = filterOrders(scopedOrders, { ...state, status: 'All' });
+  const matches = state.status === 'All' ? filtered : filtered.filter(order => order.status === state.status);
   const pageCount = Math.max(1, Math.ceil(matches.length / pageSize));
   state.page = Math.min(pageCount, Math.max(1, state.page));
   const start = (state.page - 1) * pageSize;
+  document.querySelector('#orders-heading span').textContent = matches.length;
   document.querySelector('#status-tabs').innerHTML = ['All', 'Delivered'].map(status => {
-    const count = periodOrders().filter(order => status === 'All' || order.status === status).length;
+    const count = status === 'All' ? filtered.length : filtered.filter(order => order.status === status).length;
     return `<button type="button" data-status="${status}" aria-pressed="${status === state.status}" class="status-tab ${status === state.status ? 'selected' : ''}">${status === 'All' ? 'All orders' : status}<span>${count}</span></button>`;
   }).join('');
   document.querySelector('#order-rows').innerHTML = matches.slice(start, start + pageSize).map(order => {
-    const item = order.items[0];
-    const additional = order.items.length - 1;
-    return `<tr><td class="order-id"><button type="button" data-order="${order.id}" aria-label="View order ${order.id}">${order.id}</button><span>Online store</span></td><td><div class="product-cell"><img src="assets/${item.image}" alt="${esc(item.name)}" width="44" height="44"><div><strong>${esc(item.name)}</strong><span>${esc(item.variant)}${additional ? ` <b class="extra-items">+${additional} item</b>` : ` · Qty ${item.quantity}`}</span></div></div></td><td class="amount">${money(order.total)}</td><td><div class="date-cell"><strong>${localOrderDate(order)}</strong><span>${localOrderTime(order)}</span></div></td><td>${badge(order.status)}</td><td><button class="detail-button" type="button" data-order="${order.id}" aria-label="Open details for ${order.id}">${icon('arrow')}</button></td></tr>`;
+    const [item, ...otherLines] = order.items;
+    const otherUnits = otherLines.reduce((sum, line) => sum + line.quantity, 0);
+    return `<tr>
+      <td class="order-id"><button type="button" data-order="${order.id}" aria-label="View order ${order.id}">${order.id}</button></td>
+      <td><div class="product-cell"><img src="assets/${item.image}" alt="" width="44" height="44">
+        <div><strong>${esc(item.name)}</strong><span>${esc(item.variant)} · Qty ${item.quantity}
+          ${otherUnits ? `<b class="extra-items">+${otherUnits} more</b>` : ''}</span></div></div></td>
+      <td class="amount">${money(order.total)}</td>
+      <td><div class="date-cell"><strong>${localOrderDate(order)}</strong><span>${localOrderTime(order)}</span></div></td>
+      <td>${badge(order.status)}</td>
+      <td><button class="detail-button" type="button" data-order="${order.id}" aria-label="Open details for ${order.id}">${icon('arrow')}</button></td>
+    </tr>`;
   }).join('');
   document.querySelector('#empty-orders').hidden = matches.length > 0;
   document.querySelector('.table-scroll').hidden = matches.length === 0;
-  document.querySelector('#result-label').textContent = matches.length ? `Showing ${start + 1}–${Math.min(start + pageSize, matches.length)} of ${matches.length} orders` : '0 orders match your filters';
-  document.querySelector('#pagination').innerHTML = `<button type="button" data-page="${state.page - 1}" ${state.page === 1 ? 'disabled' : ''} aria-label="Previous page">‹</button>${pageNumbers(state.page, pageCount).map(page => page === '…' ? '<span class="page-gap" aria-hidden="true">…</span>' : `<button type="button" data-page="${page}" ${state.page === page ? 'aria-current="page"' : ''} aria-label="Page ${page}">${page}</button>`).join('')}<button type="button" data-page="${state.page + 1}" ${state.page === pageCount ? 'disabled' : ''} aria-label="Next page">›</button>`;
+  const pagination = document.querySelector('#pagination');
+  const resultLabel = document.querySelector('#result-label');
+  if (pageCount === 1) {
+    pagination.innerHTML = '';
+    resultLabel.textContent = matches.length === 1 ? '1 order' : `${matches.length} orders`;
+    return;
+  }
+  resultLabel.textContent = `Showing ${start + 1}–${Math.min(start + pageSize, matches.length)} of ${matches.length} orders`;
+  pagination.innerHTML = `<button type="button" data-page="${state.page - 1}" ${state.page === 1 ? 'disabled' : ''} aria-label="Previous page">‹</button>${pageNumbers(state.page, pageCount).map(page => page === '…' ? '<span class="page-gap" aria-hidden="true">…</span>' : `<button type="button" data-page="${page}" ${state.page === page ? 'aria-current="page"' : ''} aria-label="Page ${page}">${page}</button>`).join('')}<button type="button" data-page="${state.page + 1}" ${state.page === pageCount ? 'disabled' : ''} aria-label="Next page">›</button>`;
 }
 
 function showDetails(id) {
   const order = orders.find(item => item.id === id);
   if (!order) return;
-  const currentStep = ['Processing', 'Shipped', 'Delivered'].indexOf(order.status);
-  document.querySelector('#order-detail').innerHTML = `<div class="detail-heading"><div><span class="overline">ORDER DETAILS</span><h2 id="detail-title">${order.id}</h2></div><button class="close-button" type="button" data-close aria-label="Close order details">${icon('close')}</button></div><div class="detail-body"><div class="detail-meta"><span>${localOrderDate(order)} · ${localOrderTime(order)}</span>${badge(order.status)}</div><div class="order-progress" aria-label="Order status: ${order.status}">${['Processing', 'Shipped', 'Delivered'].map((step, index) => `<div class="${index <= currentStep ? 'complete' : ''}"><span>${index < currentStep ? icon('check') : index + 1}</span><strong>${step}</strong></div>`).join('')}</div><h3 class="detail-section-title">Items <span>${order.items.reduce((sum, item) => sum + item.quantity, 0)}</span></h3><div class="detail-items">${order.items.map(item => `<article><img src="assets/${item.image}" alt="${esc(item.name)}" width="64" height="64"><div><strong>${esc(item.name)}</strong><span>${esc(item.variant)}</span><small>Qty ${item.quantity} × ${money(item.unitPrice)}</small></div><b>${money(item.unitPrice * item.quantity)}</b></article>`).join('')}</div><div class="detail-totals"><div><span>Subtotal</span><strong>${money(order.subtotal)}</strong></div><div><span>Standard shipping</span><strong>${money(order.shipping)}</strong></div><div class="total"><span>Order total</span><strong>${money(order.total)} <small>USD</small></strong></div></div><div class="detail-customer"><span class="customer-avatar">${initials(order.customer)}</span><div><strong>${esc(order.customer)}</strong><span>${esc(order.email)}</span></div></div><div class="detail-address"><h3>Delivery address</h3><p>${esc(order.street)}<br>${esc(order.city)}, ${order.state} ${order.zip}<br>United States</p></div><div class="detail-bottom"><span>Channel</span><strong>Online store</strong><span>Customer time zone</span><strong>${order.timeZone.replaceAll('_', ' ')}</strong></div></div>`;
+  const units = order.items.reduce((sum, item) => sum + item.quantity, 0);
+  const lines = order.items.map(item => `<article>
+    <img src="assets/${item.image}" alt="" width="64" height="64">
+    <div><strong>${esc(item.name)}</strong><span>${esc(item.variant)}</span>
+      <small>Qty ${item.quantity} × ${money(item.unitPrice)}</small></div>
+    <b>${money(item.unitPrice * item.quantity)}</b></article>`).join('');
+  document.querySelector('#order-detail').innerHTML = `
+    <div class="detail-heading"><h2 id="detail-title">${order.id}</h2>
+      <button class="close-button" type="button" data-close aria-label="Close order details">${icon('close')}</button></div>
+    <div class="detail-body"><div class="detail-meta">
+      <time datetime="${order.placedAt}">${localOrderDate(order)} · ${localOrderTime(order)}</time>
+      <span>Final status · ${badge(order.status)}</span></div>
+    <h3 class="detail-section-title">Items <span>${units}</span></h3>
+    <div class="detail-items">${lines}</div>
+    <div class="detail-totals"><div><span>Subtotal</span><strong>${money(order.subtotal)}</strong></div>
+      <div><span>Standard shipping</span><strong>${money(order.shipping)}</strong></div>
+      <div class="total"><span>Order total</span><strong>${money(order.total)} <small>USD</small></strong></div></div>
+    <div class="detail-customer"><span class="customer-avatar" aria-hidden="true">${initials(order.customer)}</span>
+      <div><strong>${esc(order.customer)}</strong><span>${esc(order.email)}</span></div></div>
+    <div class="detail-address"><h3>Delivery address</h3><p>${esc(order.street)}<br>
+      ${esc(order.city)}, ${esc(order.state)} ${esc(order.zip)}<br>${esc(order.country)}</p></div></div>`;
   dialog.showModal();
 }
 
@@ -99,7 +159,8 @@ rangeTrigger.addEventListener('click', () => {
   }
 });
 function applyPeriod(start, end) {
-  selectedPeriod = { start, end, days: Math.round((Date.parse(end) - Date.parse(start)) / 86400000) + 1 };
+  selectedPeriod = { start, end };
+  scopedOrders = ordersInPeriod(orders, selectedPeriod);
   state.page = 1;
   state.month = 'all';
   renderOverview();
@@ -144,14 +205,25 @@ document.addEventListener('click', event => {
     state.page = Number(pageButton.dataset.page); renderTable();
     document.querySelector(`#pagination [data-page="${state.page}"][aria-current]`).focus({ preventScroll: true });
   }
-  const sectionLink = event.target.closest('[data-section]');
-  if (sectionLink) {
-    document.querySelectorAll('[data-section]').forEach(link => { link.classList.toggle('active', link === sectionLink); if (link === sectionLink) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current'); });
-  }
 });
+function syncNavigation() {
+  const links = [...document.querySelectorAll('[data-section]')];
+  const current = links.find(link => link.hash === location.hash) || links.find(link => link.hash === '#orders');
+  for (const link of links) {
+    link.classList.toggle('active', link === current);
+    if (link === current) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
+}
+window.addEventListener('hashchange', syncNavigation);
 dialog.addEventListener('click', event => {
   const rect = dialog.getBoundingClientRect();
   if (event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) dialog.close();
 });
 renderOverview();
 renderTable();
+document.querySelector('.nav-count').textContent = orders.length;
+syncNavigation();
+new ResizeObserver(() => {
+  if (Math.max(240, Math.round(chart.getBoundingClientRect().width)) !== chartWidth) renderChart();
+}).observe(chart);

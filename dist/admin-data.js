@@ -120,8 +120,8 @@ const locations = [
 const dayMs = 86400000;
 const start = '2026-06-01';
 const end = '2026-12-02';
-// This archive was prepared on December 2 at 16:00 Singapore time.
-const cutoff = Date.parse('2026-12-02T16:00:00+08:00');
+// At this cutoff every U.S. customer zone has an open window on December 2.
+const cutoff = Date.parse('2026-12-02T16:30:00+08:00');
 export const reportingPeriod = { start, end, days: (Date.parse(end) - Date.parse(start)) / dayMs + 1 };
 const offsetFormatters = new Map(locations.map(({ timeZone }) => [
   timeZone,
@@ -143,11 +143,11 @@ export function generateOrders(seed = 20261202) {
   const history = new Map();
   const result = [];
   let customerIndex = 0;
-  const newCustomer = () => {
+  const newCustomer = availableLocations => {
     const index = customerIndex++;
     const first = firstNames[index % firstNames.length];
     const last = lastNames[(Math.floor(index / firstNames.length) + (index % firstNames.length) * 7) % lastNames.length];
-    const location = pick(locations);
+    const location = pick(availableLocations);
     const handle = `${first}.${last}.${index + 1}`.toLowerCase();
     return { customer: `${first} ${last}`, email: `${handle}@example.com`, street: location.street, city: location.city, state: location.state, zip: location.zip, timeZone: location.timeZone };
   };
@@ -176,18 +176,26 @@ export function generateOrders(seed = 20261202) {
     const monthEdge = date.getUTCDate() <= 3 || date.getUTCDate() >= 28;
     const lift = (weekend ? 1.6 : weekday === 2 || weekday === 3 ? -0.5 : 0) + (monthEdge ? 1.2 : 0) + Math.sin(day / 8) * 0.6;
     const count = weighted([3, 4, 5, 6], [25 - lift * 6, 32 - lift * 3, 27 + lift * 3, 16 + lift * 6]);
+    const localWindows = new Map();
+    for (const [timeZone, formatter] of offsetFormatters) {
+      // The regular buying hours are after the U.S. autumn clock change.
+      const part = formatter.formatToParts(new Date(dateText + 'T18:00:00Z')).find(part => part.type === 'timeZoneName');
+      const hours = Number(part.value.replace('GMT', ''));
+      const offset = (hours < 0 ? '-' : '+') + String(Math.abs(hours)).padStart(2, '0') + ':00';
+      const midnight = Date.parse(`${dateText}T00:00:00${offset}`);
+      const availableSeconds = Math.floor((cutoff - midnight) / 1000);
+      if (availableSeconds > 1) localWindows.set(timeZone, { offset, availableSeconds });
+    }
+    const availableLocations = locations.filter(location => localWindows.has(location.timeZone));
     const daily = [];
     while (daily.length < count) {
-      const returning = [...history.values()].filter(entry => day - entry.day >= 14);
+      const returning = [...history.values()].filter(entry => day - entry.day >= 14 && localWindows.has(entry.profile.timeZone));
       const prior = returning.length && random() < 0.32 ? pick(returning) : null;
-      const customer = prior ? prior.profile : newCustomer();
+      const customer = prior ? prior.profile : newCustomer(availableLocations);
       const band = weighted(weekend ? [[9, 12], [13, 17], [18, 22]] : [[7, 10], [11, 13], [14, 17], [18, 22]], weekend ? [30, 25, 45] : [7, 23, 12, 58]);
-      const zonePart = offsetFormatters.get(customer.timeZone).formatToParts(new Date(dateText + 'T18:00:00Z')).find(part => part.type === 'timeZoneName').value;
-      const offsetHours = Number(zonePart.replace('GMT', ''));
-      const offset = (offsetHours < 0 ? '-' : '+') + String(Math.abs(offsetHours)).padStart(2, '0') + ':00';
-      const availableSeconds = Math.floor((cutoff - Date.parse(`${dateText}T00:00:00${offset}`)) / 1000);
+      const { offset, availableSeconds } = localWindows.get(customer.timeZone);
       const seconds = availableSeconds < 86400
-        ? integer(0, availableSeconds)
+        ? integer(1, availableSeconds - 1)
         : integer(...band) * 3600 + integer(0, 59) * 60 + integer(0, 59);
       const time = new Date(seconds * 1000).toISOString().slice(11, 19);
       const placedAt = `${dateText}T${time}${offset}`;
@@ -221,7 +229,7 @@ export function localOrderDate(order) {
 }
 export function filterOrders(source, { search = '', month = 'all', status = 'All', sort = 'newest' } = {}) {
   const query = search.trim().toLowerCase();
-  return source.filter(order => (month === 'all' || order.placedAt.startsWith(month)) && (status === 'All' || order.status === status) && [order.id, order.customer, order.email, order.street, order.city, order.state, order.zip, ...order.items.map(item => item.name)].join(' ').toLowerCase().includes(query))
+  return source.filter(order => (month === 'all' || order.placedAt.startsWith(month)) && (status === 'All' || order.status === status) && [order.id, order.customer, order.email, order.street, order.city, order.state, order.zip, ...order.items.flatMap(item => [item.name, item.variant])].join(' ').toLowerCase().includes(query))
     .sort((a, b) => (sort === 'oldest' ? 1 : -1) * (Date.parse(a.placedAt) - Date.parse(b.placedAt)));
 }
 export function orderMetrics(source) {
@@ -239,14 +247,21 @@ export function ordersInPeriod(source, period) {
   return source.filter(order => order.placedAt.slice(0, 10) >= period.start && order.placedAt.slice(0, 10) <= period.end);
 }
 export function weeklyActivity(source, period = reportingPeriod) {
-  const firstDay = new Date(period.start);
-  const start = firstDay.getTime() - ((firstDay.getUTCDay() + 6) % 7) * dayMs;
-  const weekMs = 7 * 86400000;
-  const weekCount = Math.floor((Date.parse(period.end) - start) / weekMs) + 1;
-  const selected = ordersInPeriod(source, period);
-  return Array.from({ length: weekCount }, (_, index) => {
-    const date = new Date(start + index * weekMs);
-    const count = selected.filter(order => Math.floor((Date.parse(order.placedAt.slice(0, 10) + 'T00:00:00Z') - start) / weekMs) === index).length;
-    return { label: new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }).format(new Date(Math.max(date.getTime(), firstDay.getTime()))), count };
+  const firstDay = Date.parse(period.start);
+  const lastDay = Date.parse(period.end);
+  const monday = firstDay - ((new Date(firstDay).getUTCDay() + 6) % 7) * dayMs;
+  const weekMs = 7 * dayMs;
+  const weekCount = Math.floor((lastDay - monday) / weekMs) + 1;
+  const format = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' });
+  const weeks = Array.from({ length: weekCount }, (_, index) => {
+    const weekStart = monday + index * weekMs;
+    const from = new Date(Math.max(weekStart, firstDay));
+    const through = new Date(Math.min(weekStart + 6 * dayMs, lastDay));
+    return { label: format.format(from), range: format.formatRange(from, through), count: 0 };
   });
+  for (const order of ordersInPeriod(source, period)) {
+    const localDay = Date.parse(order.placedAt.slice(0, 10));
+    weeks[Math.floor((localDay - monday) / weekMs)].count++;
+  }
+  return weeks;
 }
