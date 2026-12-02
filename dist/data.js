@@ -1,0 +1,97 @@
+import { expandedProducts } from './catalog-expansion.js';
+
+export const categories = [
+  'All equipment', 'Dumbbells', 'Racks & benches', 'Weight plates',
+  'Kettlebells & bars', 'Training accessories', 'Storage', 'Cardio', 'Gym packages'
+];
+
+// The first four records correspond to the four photographed GYMALKO products.
+const photographedProducts = [
+  {
+    id: 'hex-dumbbell',
+    name: 'Rubber Hex Dumbbell',
+    category: 'Dumbbells',
+    price: 4900,
+    variant: '5 lb · Single',
+    optionLabel: 'SELECT WEIGHT',
+    subtitle: 'A five-pound dumbbell that stays where you set it.',
+    description: 'The six flat faces keep the dumbbell from rolling between sets. A contoured chrome handle has two bands of knurling around its widest point, so you can find the same grip with either hand.',
+    features: ['Six-sided rubber heads', 'Contoured handle with knurled grip sections', 'Weight molded into the end of the head'],
+    specs: [['Weight', '5 lb'], ['Grip', 'Knurled chrome'], ['Head shape', 'Hexagonal'], ['Included', '1 dumbbell']]
+  },
+  {
+    id: 'pull-up-bar',
+    name: 'Fixed Mount Pull-Up Bar',
+    category: 'Racks & benches',
+    price: 8900,
+    variant: 'Matte black',
+    subtitle: 'A straight grip for a dedicated pull-up station.',
+    description: 'Curved returns connect the bar to a mounting plate at each end. The straight, textured center gives you room to vary your hand spacing without the footprint of a freestanding tower.',
+    features: ['Straight textured grip', 'Curved ends with fixed mounting plates', 'Black finish with an engraved wordmark'],
+    specs: [['Mount', 'Two fixed end plates'], ['Grip profile', 'Straight'], ['Finish', 'Matte black'], ['Included', '1 bar with integrated plates']]
+  },
+  {
+    id: 'barbell-holder',
+    name: 'Five-Bar Vertical Holder',
+    category: 'Storage',
+    price: 9900,
+    variant: '5 sockets · Black',
+    subtitle: 'Store five bars in the footprint of one square base.',
+    description: 'Four outer sockets surround a fifth at the center. Lower a bar sleeve into an open socket for upright storage, leaving your floor clear between training sessions.',
+    features: ['Five individual upright sockets', 'Raised rims around each opening', 'Square base with a textured black finish'],
+    specs: [['Capacity', '5 bars'], ['Layout', '4 outer sockets and 1 central socket'], ['Finish', 'Textured black'], ['Included', '1 holder; bars sold separately']]
+  },
+  {
+    id: 'bumper-plate',
+    name: '25 LB Bumper Plate',
+    category: 'Weight plates',
+    price: 6900,
+    variant: '25 lb · Single',
+    optionLabel: 'SELECT WEIGHT',
+    subtitle: 'Twenty-five pounds with a steel-lined center.',
+    description: 'A recessed face frames the metal insert on this black training plate. Raised 25 LB markings on opposite sides let you read the load whether the plate is on the bar or in storage.',
+    features: ['Raised 25 LB weight markings', 'Metal center insert', 'Recessed face with GYMALKO branding'],
+    specs: [['Weight', '25 lb'], ['Face', 'Black rubber'], ['Hub', 'Metal-lined center'], ['Included', '1 bumper plate']]
+  }
+];
+
+function makePhotoProduct({ variant, ...details }) {
+  const { id, price } = details;
+  const image = `${id}.webp`;
+  return {
+    ...details, tag: '', compare: null, rating: '4.8', reviews: 0,
+    image, images: [image, ...[1, 2, 3].map(view => `${id}-${view}.webp`)],
+    variants: [{ name: variant, price }]
+  };
+}
+
+const packages = [
+  {
+    id: 'free-weight-kit', name: 'Bench & Hex Dumbbell Kit', category: 'Gym packages',
+    tag: '', image: 'flat-bench.webp', images: ['flat-bench.webp', 'hex-dumbbell.webp'],
+    price: 19900, compare: 22700, rating: '4.8', reviews: 0,
+    subtitle: 'A compact bench and two light dumbbells for your training corner.',
+    description: 'Set up the flat bench for supported presses or single-arm rows, then move to the floor with the matching five-pound dumbbells. The flat bench and hex heads both sit level between exercises.',
+    variants: [{ name: 'Bench + two 5 lb dumbbells', price: 19900 }],
+    features: ['One padded Foundation Flat Bench', 'Two GYMALKO 5 lb hex dumbbells', 'Fixed bench with rubber feet'],
+    specs: [['Bench', 'Foundation Flat Bench'], ['Dumbbells', '2 × 5 lb'], ['Bench dimensions', '110 × 42 × 43 cm'], ['Included', '1 bench and 2 dumbbells']]
+  },
+  {
+    id: 'bar-storage-kit', name: 'Barbell & Storage Kit', category: 'Gym packages',
+    tag: '', image: 'barbell-holder.webp', images: ['barbell-holder.webp', 'olympic-barbell.webp', 'bumper-plate.webp'],
+    price: 37900, compare: 41600, rating: '4.8', reviews: 0,
+    subtitle: 'A training bar, a matching pair of plates and upright storage.',
+    description: 'Start with the Forge Olympic Barbell and add a 25 lb bumper plate at each end. Between sessions, unload the plates and place the bar in the five-socket holder, with room for four more bars.',
+    variants: [{ name: 'Bar + two 25 lb plates + holder', price: 37900 }],
+    features: ['One 20 kg Forge Olympic Barbell', 'Two GYMALKO 25 lb bumper plates', 'Five-socket floor-standing bar holder'],
+    specs: [['Bar', '20 kg, 220 cm'], ['Plates', '2 × 25 lb'], ['Storage capacity', '5 bars'], ['Included', '1 bar, 2 plates and 1 holder']]
+  }
+];
+
+export const products = [...photographedProducts.map(makePhotoProduct), ...packages, ...expandedProducts];
+export const productById = id => products.find(product => product.id === id);
+export const defaultVariant = product => product.defaultVariant || product.variants[0].name;
+const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+export const money = cents => dollars.format(cents / 100);
+const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+export const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, character => entities[character]);

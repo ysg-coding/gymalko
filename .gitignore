@@ -1,0 +1,15 @@
+# Original camera images stay in the local workspace.
+/新建文件夹/
+.wrangler/
+node_modules/
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+/.aws/
+/.codex/
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
