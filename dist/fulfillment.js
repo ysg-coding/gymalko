@@ -50,7 +50,8 @@ export function fulfillmentAt(order, cutoff = archiveCutoff) {
     record('Shipped', offsetDay(day, 2, true), 13 + rank('dispatch-hour') % 4);
     const delivery = offsetDay(day, 5 + stableNumber(order.id) % 3, true);
     record('Delivered', delivery, 10 + rank('delivery-hour') % 8);
-    if (outcome < 65) {
+    // Keep the low end of the original return cohort; all other shipments retain their delivery.
+    if (outcome < 43) {
       const returnDay = offsetDay(delivery, 3 + rank('return-delay') % 16, true);
       record('Returned', returnDay, 11 + rank('return-hour') % 5);
     }

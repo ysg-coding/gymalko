@@ -1,5 +1,6 @@
 # Original camera images stay in the local workspace.
 /新建文件夹/
+/storefront-build/
 .wrangler/
 node_modules/
 .dev.vars

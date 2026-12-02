@@ -1,5 +1,6 @@
 import { escapeHTML as esc, money } from './data.js';
 import { getProductHistory } from './product-history.js';
+import { amazonComparison } from './amazon-ratings.js';
 
 const pageSize = 3;
 const formatDate = new Intl.DateTimeFormat('en-US', {
@@ -61,11 +62,11 @@ export function productActivity(productId, history) {
     history.units + (history.units === 1 ? ' unit' : ' units');
   return '<section class="product-activity" aria-labelledby="activity-title">' +
     '<div class="activity-heading"><h2 id="activity-title" tabindex="-1" aria-describedby="activity-source">Purchases and reviews</h2>' +
-    '<p id="activity-source">Illustrative order history and reviews. Purchases exclude cancelled and returned orders. Unit prices are in USD at the time of purchase.</p></div>' +
+    '<p id="activity-source">Illustrative order history and reviews. The average includes star-only ratings and written reviews from delivered sample orders. Purchases exclude cancellations and returns. Unit prices are in USD at purchase.</p></div>' +
     '<div class="activity-columns">' +
     panel(productId, 'purchases', 'Purchase history', history.purchases, count) +
-    panel(productId, 'reviews', 'Customer reviews', history.reviews) +
-    '</div></section>';
+    panel(productId, 'reviews', 'Customer feedback', history.reviews, history.ratingCount + ' ratings · ' + history.reviews.length + ' written reviews') +
+    '</div>' + amazonComparison(productId) + '</section>';
 }
 
 // Product pages are replaced by the hash router. Delegate pagination so each

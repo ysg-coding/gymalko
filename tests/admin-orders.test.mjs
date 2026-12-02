@@ -128,6 +128,15 @@ test('summary metrics are correct for full and empty results', () => {
   assert.deepEqual(orderMetrics([]), { count: 0, gross: 0, refunds: 0, revenue: 0, average: 0, processing: 0, delivered: 0 });
 });
 
+test('the published archive contains eight full returns and reconciles net order value', () => {
+  const counts = Object.fromEntries(orderStatuses.map(status => [status, orders.filter(o => o.status === status).length]));
+  assert.deepEqual(counts, { Processing: 9, Packed: 5, Shipped: 25, Delivered: 741, Cancelled: 26, Returned: 8 });
+  const returned = orders.filter(o => o.status === 'Returned');
+  assert.equal(returned.reduce((sum, order) => sum + order.refund, 0), 139200);
+  const { gross, refunds, revenue } = orderMetrics(orders);
+  assert.deepEqual([gross, refunds, revenue], [15815700, 585300, 15230400]);
+});
+
 test('fulfillment histories contain only reached events, chronologically in each local time zone', () => {
   const normal = ['Processing', 'Packed', 'Shipped', 'Delivered', 'Returned'];
   const observed = new Set(orders.map(o => o.status));

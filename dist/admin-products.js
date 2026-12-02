@@ -13,13 +13,14 @@ function catalogView() {
       <td><a class="catalog-product" href="${productURL(product.id)}">
         <img src="assets/${product.image}" width="40" height="40" alt="">${title}</a></td>
       <td>${money(product.price)}</td><td>${history.purchases.length}</td><td>${history.units}</td>
-      <td><a href="${productURL(product.id, 'reviews')}" aria-label="Reviews for ${title}">${history.reviews.length}</a></td>
+      <td><a href="${productURL(product.id, 'ratings')}" aria-label="Ratings for ${title}">${history.ratings.length}</a></td>
+      <td><a href="${productURL(product.id, 'reviews')}" aria-label="Written reviews for ${title}">${history.reviews.length}</a></td>
       <td>${history.rating === null ? '—' : history.rating.toFixed(1)}</td>
     </tr>`;
   }).join('');
   return `<header class="page-heading"><div><h1>Products</h1><p>${products.length} products · USD. Purchase counts exclude cancelled and returned orders.</p></div></header>
     <section class="section-panel"><div class="table-scroll" role="region" aria-label="Product history" tabindex="0">
-      <table class="section-table"><thead><tr><th>Product</th><th>Default price</th><th>Purchases</th><th>Net units</th><th>Reviews</th><th>Avg. rating</th></tr></thead>
+      <table class="section-table"><thead><tr><th>Product</th><th>Default price</th><th>Purchases</th><th>Net units</th><th>Ratings</th><th>Written reviews</th><th>Avg. rating</th></tr></thead>
       <tbody>${rows}</tbody></table></div></section>`;
 }
 
@@ -29,8 +30,9 @@ export function renderAdminProducts(params) {
   const product = productById(id);
   if (!product) return '<h1>Product not found</h1><a class="module-back" href="#products">Back to products</a>';
   const history = getProductHistory(id);
-  const reviews = params.get('tab') === 'reviews';
-  const tab = reviews ? 'reviews' : 'purchases';
+  const selected = params.get('tab');
+  const tab = ['reviews', 'ratings'].includes(selected) ? selected : 'purchases';
+  const feedback = tab !== 'purchases';
   const records = history[tab];
   const pageCount = Math.max(1, Math.ceil(records.length / 12));
   const page = Math.min(pageCount, Math.max(1, Number.parseInt(params.get('page'), 10) || 1));
@@ -38,17 +40,18 @@ export function renderAdminProducts(params) {
   const rows = records.slice(offset, offset + 12).map(record => {
     const order = `<button type="button" class="order-link" data-order="${esc(record.orderId)}">${esc(record.orderId)}</button>`;
     return `<tr><td>${esc(record.date)}</td><td>${order}</td><td>${esc(record.buyer)}</td><td>${esc(record.variant)}</td>
-      ${reviews ? `<td>${esc(record.deliveryDate)}</td><td>${record.rating} / 5</td><td>${esc(record.body)}</td>`
+      ${feedback ? `<td>${esc(record.deliveryDate)}</td><td>${record.rating} / 5</td><td>${record.body ? esc(record.body) : '—'}</td>`
         : `<td>${esc(record.status)}</td><td>${record.quantity}</td><td>${money(record.unitPrice)}</td><td>${money(record.quantity * record.unitPrice)}</td>`}</tr>`;
   }).join('');
-  const columns = reviews ? ['Review date', 'Order', 'Buyer', 'Variant', 'Delivered', 'Rating', 'Review'] : ['Order date', 'Order', 'Buyer', 'Variant', 'Status', 'Quantity', 'Unit price paid', 'Line total'];
+  const columns = feedback ? ['Rating date', 'Order', 'Buyer', 'Variant', 'Delivered', 'Rating', 'Written review'] : ['Order date', 'Order', 'Buyer', 'Variant', 'Status', 'Quantity', 'Unit price paid', 'Line total'];
   return `<a class="module-back" href="#products">Back to products</a>
     <header class="page-heading"><div><h1>${esc(product.name)}</h1><p>${history.units} net units · Purchase counts exclude cancelled and returned orders.</p></div>
       <a class="module-link" href="index.html#/product/${id}">View product</a></header>
     <section class="section-panel">
       <nav class="module-tabs" aria-label="Product records">
-        <a href="${productURL(id)}" ${!reviews ? 'aria-current="page"' : ''}>Purchases (${history.purchases.length})</a>
-        <a href="${productURL(id, 'reviews')}" ${reviews ? 'aria-current="page"' : ''}>Reviews (${history.reviews.length})</a>
+        <a href="${productURL(id)}" ${!feedback ? 'aria-current="page"' : ''}>Purchases (${history.purchases.length})</a>
+        <a href="${productURL(id, 'ratings')}" ${tab === 'ratings' ? 'aria-current="page"' : ''}>Ratings (${history.ratings.length})</a>
+        <a href="${productURL(id, 'reviews')}" ${tab === 'reviews' ? 'aria-current="page"' : ''}>Written reviews (${history.reviews.length})</a>
       </nav>
       ${records.length ? `<div class="table-scroll" role="region" aria-label="${tab}" tabindex="0"><table class="section-table"><thead><tr>
         ${columns.map(column => `<th scope="col">${column}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`

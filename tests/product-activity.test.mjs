@@ -5,6 +5,25 @@ import { money, products } from '../dist/data.js';
 import { productPage } from '../dist/pages.js';
 import { getProductHistory } from '../dist/product-history.js';
 import { renderAdminProducts } from '../dist/admin-products.js';
+import { amazonComparisons, amazonComparison, checkedOn } from '../dist/amazon-ratings.js';
+
+test('Amazon references identify the compared listing and stay separate from store feedback', () => {
+  const ids = new Set(products.map(product => product.id));
+  const asins = new Set();
+  for (const [id, item] of Object.entries(amazonComparisons)) {
+    assert.ok(ids.has(id));
+    assert.match(item.asin, /^[A-Z0-9]{10}$/);
+    assert.ok(!asins.has(item.asin));
+    asins.add(item.asin);
+    assert.ok(Number.isInteger(item.count) && item.count > 0 && item.stars >= 1 && item.stars <= 5);
+    const comparison = amazonComparison(id);
+    assert.ok(comparison.includes('https://www.amazon.com/dp/' + item.asin));
+    assert.ok(comparison.includes(item.brand) && comparison.includes(checkedOn));
+    assert.ok(comparison.includes(item.stars.toFixed(1)) && comparison.includes(item.count.toLocaleString('en-US')));
+    assert.ok(productPage(products.find(p => p.id === id)).includes(comparison));
+  }
+  assert.equal(amazonComparison('free-weight-kit'), '');
+});
 
 test('cards and detail pages show the same archive rating and review count', () => {
   for (const product of products) {
@@ -13,7 +32,12 @@ test('cards and detail pages show the same archive rating and review count', () 
     const detail = productPage(product);
     assert.ok(productCard(product).includes(summary));
     assert.ok(detail.includes(summary));
-    assert.ok(summary.includes(history.reviews.length + ' review'));
+    assert.ok(summary.includes(history.ratings.length + ' sample rating'));
+    assert.ok(detail.includes(history.ratings.length + ' ratings · ' + history.reviews.length + ' written reviews'));
+    const admin = renderAdminProducts(new URLSearchParams({ product: product.id, tab: 'ratings' }));
+    assert.ok(admin.includes('Ratings (' + history.ratings.length + ')'));
+    assert.ok(admin.includes('Written reviews (' + history.reviews.length + ')'));
+    assert.ok(admin.includes(history.ratings[0].orderId));
     assert.ok(summary.includes('href="#/product/' + product.id + '?section=reviews"'));
     assert.ok(summary.includes('title="Illustrative order history and reviews"'));
     assert.ok(!summary.includes('demo review'));

@@ -45,12 +45,15 @@ test('product purchases reconcile to all active and delivered lines at their arc
 test('every sample review belongs to its purchase, follows delivery, and counts once in the mean', () => {
   const allStars = new Set();
   for (const id of productIds) {
-    const { purchases, reviews, rating } = getProductHistory(id);
+    const { purchases, reviews, ratings, rating } = getProductHistory(id);
     assert.ok(reviews.length > 0 && reviews.length < purchases.length, id);
     assert.equal(new Set(reviews.map(review => review.orderId)).size, reviews.length);
     assert.equal(new Set(reviews.map(review => review.body)).size, reviews.length);
-    assert.equal(rating, Number((reviews.reduce((n, review) => n + review.rating, 0) / reviews.length).toFixed(1)));
-    for (const [index, review] of reviews.entries()) {
+    assert.deepEqual(reviews, ratings.filter(entry => entry.body));
+    assert.equal(getProductHistory(id).ratingCount, ratings.length);
+    assert.equal(new Set(ratings.map(entry => entry.orderId)).size, ratings.length);
+    assert.equal(rating, Number((ratings.reduce((n, entry) => n + entry.rating, 0) / ratings.length).toFixed(1)));
+    for (const [index, review] of ratings.entries()) {
       const purchase = purchases.find(p => p.orderId === review.orderId && p.variant === review.variant);
       assert.ok(purchase);
       assert.equal(ordersById.get(review.orderId).status, 'Delivered');
@@ -62,11 +65,11 @@ test('every sample review belongs to its purchase, follows delivery, and counts 
       assert.ok(review.purchaseDate < review.deliveryDate && review.deliveryDate < review.date);
       assert.ok(review.date <= reportingPeriod.end);
       assert.ok(Number.isInteger(review.rating) && review.rating >= 1 && review.rating <= 5);
-      assert.match(review.body, /[A-Za-z]{3}/);
+      if ('body' in review) assert.match(review.body, /[A-Za-z]{3}/);
       allStars.add(review.rating);
-      if (index) assert.ok(reviews[index - 1].date >= review.date);
+      if (index) assert.ok(ratings[index - 1].date >= review.date);
     }
   }
   assert.deepEqual([...allStars].sort(), [1, 2, 3, 4, 5]);
-  assert.deepEqual(getProductHistory('no-history'), { purchases: [], reviews: [], units: 0, rating: null });
+  assert.deepEqual(getProductHistory('no-history'), { purchases: [], reviews: [], ratings: [], ratingCount: 0, units: 0, rating: null });
 });

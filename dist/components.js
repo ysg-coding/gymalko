@@ -18,13 +18,13 @@ export const icon = (name, cls = '') => `<svg class="icon ${cls}" viewBox="0 0 2
 export const buttonLink = (url, text, cls = '') => `<a class="button ${cls}" href="${url}">${text}${icon('arrow')}</a>`;
 export const breadcrumb = (items = []) => `<div class="breadcrumb"><a href="#/">Home</a>${items.map(([name, href]) => `<span aria-hidden="true">/</span>${href ? `<a href="${href}">${esc(name)}</a>` : `<span>${esc(name)}</span>`}`).join('')}</div>`;
 export function stars(history, productId) {
-  const count = history.reviews.length;
-  const caption = count + (count === 1 ? ' review' : ' reviews');
+  const count = history.ratingCount;
+  const caption = count + (count === 1 ? ' sample rating' : ' sample ratings');
   const score = count ? history.rating.toFixed(1) : '';
   const linkLabel = (score ? score + ' out of 5 stars, ' : '') + caption + '. View illustrative order history and reviews.';
   const content = count
     ? `<span class="stars" aria-hidden="true">★</span><span class="rating"><strong>${score}</strong> <span>(${caption})</span></span>`
-    : '<span class="rating">0 reviews</span>';
+    : '<span class="rating">No ratings</span>';
   return `<a class="rating-link" href="#/product/${encodeURIComponent(productId)}?section=reviews" aria-label="${linkLabel}" title="Illustrative order history and reviews">${content}</a>`;
 }
 export function productCard(p) {

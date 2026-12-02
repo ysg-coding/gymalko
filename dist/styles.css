@@ -58,6 +58,10 @@ body>main{flex:1 0 auto;min-width:0}
 .activity-heading h2 { scroll-margin-top: 7rem; }
 .activity-heading h2 { font-size: clamp(32px, 4vw, 52px); }
 .activity-heading p { margin: 10px 0 26px; }
+.market-comparison { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; padding: 22px 0; margin-top: 24px; border-top: 1px solid var(--line); font-size: 14px; }
+.market-comparison h3 { font: inherit; font-weight: 700; margin: 0 0 6px; }
+.market-comparison a { text-decoration: underline; text-underline-offset: 3px; }
+.market-comparison p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
 .activity-columns { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); gap: 24px; }
 .activity-panel { min-width: 0; padding: 22px; border: 1px solid var(--line); }
 .activity-panel h3 { display: flex; align-items: baseline; gap: 9px; margin: 0 0 18px; font-size: 21px; }

@@ -1,7 +1,11 @@
 {
   "name": "gymalko",
   "compatibility_date": "2026-12-02",
+  "build": {
+    "command": "npm run build"
+  },
   "assets": {
-    "directory": "./dist"
+    "directory": "./storefront-build",
+    "not_found_handling": "none"
   }
 }
