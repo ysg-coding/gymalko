@@ -1,4 +1,5 @@
 import { productById } from './data.js';
+import { historicalProducts } from './historical-catalog.js';
 import { createOrderReference } from './order-reference.js';
 
 export const MAX_QUANTITY = 20;
@@ -31,14 +32,52 @@ export function sanitizeCart(value) {
     } catch { return cart; }
   }, []);
 }
+function amounts(items, priceOf, shippingPaid) {
+  const subtotal = items.reduce((sum, item) => sum + priceOf(item) * item.quantity, 0);
+  const shipping = shippingPaid ?? (subtotal === 0 ? 0 : 700);
+  return { subtotal, shipping, total: subtotal + shipping, count: items.reduce((sum, item) => sum + item.quantity, 0) };
+}
 export function totals(cart) {
-  const subtotal = cart.reduce((sum, item) => sum + lineInfo(item.id, item.variant).option.price * item.quantity, 0);
-  const shipping = subtotal === 0 ? 0 : 700;
-  return { subtotal, shipping, total: subtotal + shipping, count: cart.reduce((sum, item) => sum + item.quantity, 0) };
+  return amounts(cart, item => lineInfo(item.id, item.variant).option.price);
 }
 export function createOrder(cart) {
-  const items = sanitizeCart(cart);
+  const items = sanitizeCart(cart).map(({ id, variant, quantity }) => {
+    const { product, option } = lineInfo(id, variant);
+    return { id, variant, quantity, name: product.name, image: product.image, unitPrice: option.price };
+  });
   if (!items.length) throw new Error('Your bag is empty. Add some equipment before placing an order.');
   const timestamp = Date.now();
-  return { id: createOrderReference(timestamp), date: new Date(timestamp).toISOString(), items, ...totals(items) };
+  return { version: 2, id: createOrderReference(timestamp), date: new Date(timestamp).toISOString(),
+    items, ...amounts(items, item => item.unitPrice) };
+}
+
+export function restoreOrder(saved) {
+  if (!saved || typeof saved.id !== 'string' || !/^GA-[A-Z0-9]+-[A-Z0-9]{4}$/.test(saved.id)) return null;
+  if (typeof saved.date !== 'string' || !Number.isFinite(Date.parse(saved.date))) return null;
+  if (!Array.isArray(saved.items) || !saved.items.length || saved.items.length > 100) return null;
+  const legacy = saved.version === undefined;
+  if (!legacy && saved.version !== 2) return null;
+  const items = [];
+  for (const line of saved.items) {
+    if (!line || !Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > MAX_QUANTITY) return null;
+    const { id, variant, quantity } = line;
+    if (typeof id !== 'string' || !/^[a-z0-9-]+$/.test(id) || typeof variant !== 'string' || !variant) return null;
+    let { name, image, unitPrice } = line;
+    if (legacy) {
+      const product = historicalProducts.find(product => product.id === id);
+      const option = product?.variants.find(option => option.name === variant);
+      if (!option) return null;
+      ({ name, image } = product);
+      unitPrice = option.price;
+    }
+    if (typeof name !== 'string' || !name || typeof image !== 'string' || !/^[a-z\d_-]+\.(?:webp|png|jpe?g)$/i.test(image)) return null;
+    if (!Number.isSafeInteger(unitPrice) || unitPrice < 0) return null;
+    items.push({ id, variant, quantity, name, image, unitPrice });
+  }
+  const summary = amounts(items, line => line.unitPrice, saved.shipping);
+  for (const [key, amount] of Object.entries(summary)) {
+    if (!Number.isSafeInteger(amount) || amount < 0) return null;
+    if (saved[key] !== amount && !(legacy && saved[key] === undefined)) return null;
+  }
+  return { version: 2, id: saved.id, date: saved.date, items, ...summary };
 }

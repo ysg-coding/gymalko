@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { productCard, stars } from '../dist/components.js';
+import { money, products } from '../dist/data.js';
+import { productPage } from '../dist/pages.js';
+import { getProductHistory } from '../dist/product-history.js';
+
+test('cards and detail pages show the same archive rating and review count', () => {
+  for (const product of products) {
+    const history = getProductHistory(product.id);
+    const summary = stars(history);
+    assert.ok(productCard(product).includes(summary));
+    assert.ok(productPage(product).includes(summary));
+    assert.ok(summary.includes(history.reviews.length + ' demo review'));
+    if (history.reviews.length) assert.ok(summary.includes(history.rating.toFixed(1)));
+  }
+});
+
+test('product history renders the first page with the historical price and order reference', () => {
+  const product = products.find(({id}) => {
+    const history = getProductHistory(id);
+    return history.purchases.length > 3 && history.reviews.length > 3;
+  });
+  assert.ok(product);
+  const history = getProductHistory(product.id);
+  const html = productPage(product);
+  const purchaseRows = html.match(/<table class="purchase-records">([\s\S]*?)<\/table>/)[1];
+  const reviews = html.match(/<ul class="review-records">([\s\S]*?)<\/ul>/)[1];
+  assert.equal((purchaseRows.match(/class="record-ref"/g) || []).length, 3);
+  assert.equal((reviews.match(/class="review-byline"/g) || []).length, 3);
+  for (const item of history.purchases.slice(0, 3)) {
+    assert.ok(purchaseRows.includes(item.orderId));
+    assert.ok(purchaseRows.includes(money(item.unitPrice)));
+    assert.ok(purchaseRows.includes('datetime="' + item.date + '"'));
+  }
+  assert.ok(!purchaseRows.includes(history.purchases[3].orderId));
+  assert.ok(reviews.includes(history.reviews[0].orderId));
+  assert.ok(!reviews.includes(history.reviews[3].orderId));
+  assert.ok(html.includes('aria-label="Next purchases"'));
+  assert.ok(html.includes('aria-label="Next reviews"'));
+});

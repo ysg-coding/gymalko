@@ -1,5 +1,5 @@
 import { products, productById, defaultVariant, money, escapeHTML as esc } from './data.js';
-import { addItem, setQuantity, sanitizeCart, totals, createOrder } from './store.js';
+import { addItem, setQuantity, sanitizeCart, totals, createOrder, restoreOrder } from './store.js';
 import { homePage, shopPage, productPage, aboutPage, contactPage, cartPage, checkoutPage, confirmationPage, notFoundPage } from './pages.js';
 import { productCard, cartLines, emptyCart, icon, buttonLink, summary } from './components.js';
 import { loginPage, registerPage, initAccount } from './account.js';
@@ -23,12 +23,11 @@ let toastTimer;
 let ordering = false;
 try {
   const saved = JSON.parse(sessionStorage.getItem(ORDER_KEY));
-  if (saved?.id && /^GA-[A-Z0-9]+-[A-Z0-9]{4}$/.test(saved.id) && Number.isFinite(Date.parse(saved.date))) {
-    const items = sanitizeCart(saved.items);
-    if (items.length) lastOrder = { id: saved.id, date: saved.date, items, ...totals(items) };
-  }
+  lastOrder = restoreOrder(saved);
   if (saved && !lastOrder) sessionStorage.removeItem(ORDER_KEY);
-  if (lastOrder && Object.hasOwn(saved, 'customer')) sessionStorage.setItem(ORDER_KEY, JSON.stringify(lastOrder));
+  if (lastOrder && (saved.version !== 2 || Object.hasOwn(saved, 'customer'))) {
+    sessionStorage.setItem(ORDER_KEY, JSON.stringify(lastOrder));
+  }
 } catch { /* Session receipt is optional. */ }
 
 function notify(message) {

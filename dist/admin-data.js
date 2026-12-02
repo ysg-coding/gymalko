@@ -1,4 +1,4 @@
-import { products } from './data.js';
+import { historicalProducts as products } from './historical-catalog.js';
 import { createOrderReference } from './order-reference.js';
 
 // Fictional customer profiles use U.S. time zones for local order dates.
@@ -215,6 +215,9 @@ export function generateOrders(seed = 20261202) {
 }
 
 export const orders = generateOrders();
+const shopperLabels = new Map([...new Set(orders.map(order => order.email))]
+  .map((email, index) => [email, 'Shopper ' + String(index + 1).padStart(4, '0')]));
+export const shopperLabel = email => shopperLabels.get(email);
 
 export function pageNumbers(page, count) {
   const pages = [...new Set([1, count, page - 1, page, page + 1])].filter(value => value >= 1 && value <= count).sort((a, b) => a - b);

@@ -37,7 +37,7 @@ svg { width: 19px; height: 19px; flex-shrink: 0; fill: none; stroke: currentColo
 .sidebar nav a, .storefront-link { display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 9px 12px; font-size: 14px; border-radius: 5px; }
 .sidebar nav a[href]:hover, .storefront-link:hover { background: #1c365c; }
 .sidebar nav a.active { background: var(--active); box-shadow: inset 3px 0 #95bfff; font-weight: 650; }
-.sidebar nav a[aria-disabled="true"] { color: #9cabbe; cursor: default; }
+.sidebar nav a { color: white; }
 .nav-count { margin-left: auto; color: var(--navy); background: #e2edff; border-radius: 4px; padding: 0 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
 .sidebar-bottom { margin-top: auto; padding-top: 22px; }
 .storefront-link { border-top: 1px solid #385073; border-radius: 0; font-size: 13px; }
@@ -173,3 +173,24 @@ body:has(dialog[open]) { overflow: hidden; }
   .detail-body, .detail-heading { padding: 14px; }
 
 }
+
+.module-back, .module-link, .section-panel a, .order-link { color: var(--blue); }
+.module-back { display: inline-block; margin-bottom: 12px; }
+.module-link, .section-pager a { padding: 7px 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 5px; }
+.section-panel { margin: 14px 0 20px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.section-head, .section-empty, .section-pager, .module-tabs { padding: 14px 18px; }
+.section-empty { color: var(--muted); }
+.section-pager, .module-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 15px; }
+.section-pager { justify-content: flex-end; }
+.module-tabs { padding-block: 0; border-bottom: 1px solid var(--line); }
+.module-tabs a { padding-block: 12px; border-bottom: 2px solid transparent; }
+.module-tabs a[aria-current] { border-color: var(--blue); font-weight: 650; }
+.catalog-product { display: inline-flex; gap: 10px; align-items: center; font-weight: 600; }
+.catalog-product img { object-fit: contain; border-radius: 4px; background: var(--tint); }
+.order-link { background: transparent; border: none; padding: 0; font-size: inherit; font-weight: 600; }
+.section-table { min-width: 630px; }
+.section-panel a:hover, .order-link:hover, .module-back:hover { text-decoration: underline; }
+.module-backlink { color: var(--blue); text-decoration: underline; text-underline-offset: 2px; }
+.section-head { padding: 0; margin-bottom: 18px; }
+.section-head p { margin-top: 6px; color: var(--muted); }
+.section-pager a[aria-current] { background: var(--navy); color: white; }

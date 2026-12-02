@@ -1,5 +1,7 @@
 import { orders, reportingPeriod, ordersInPeriod, validatePeriod, pageNumbers, filterOrders, orderMetrics, weeklyActivity, localOrderTime, localOrderDate } from './admin-data.js';
 import { money, escapeHTML as esc } from './data.js';
+import { renderAdminProducts } from './admin-products.js';
+import { renderAdminSection } from './admin-sections.js';
 
 const state = { search: '', month: 'all', status: 'All', sort: 'newest', page: 1 };
 let selectedPeriod = reportingPeriod;
@@ -116,7 +118,7 @@ function showDetails(id) {
   const units = order.items.reduce((sum, item) => sum + item.quantity, 0);
   const lines = order.items.map(item => `<article>
     <img src="assets/${item.image}" alt="" width="64" height="64">
-    <div><strong>${esc(item.name)}</strong><span>${esc(item.variant)}</span>
+    <div><strong><a class="module-backlink" href="#products?product=${encodeURIComponent(item.id)}">${esc(item.name)}</a></strong><span>${esc(item.variant)}</span>
       <small>Qty ${item.quantity} × ${money(item.unitPrice)}</small></div>
     <b>${money(item.unitPrice * item.quantity)}</b></article>`).join('');
   document.querySelector('#order-detail').innerHTML = `
@@ -207,8 +209,27 @@ document.addEventListener('click', event => {
   }
 });
 function syncNavigation() {
+  if (dialog.open) dialog.close();
   const links = [...document.querySelectorAll('[data-section]')];
-  const current = links.find(link => link.hash === location.hash) || links.find(link => link.hash === '#orders');
+  const [fragment, query] = location.hash.slice(1).split('?');
+  const current = links.find(link => link.dataset.section === fragment) || links.find(link => link.hash === '#orders');
+  const section = current.dataset.section;
+  const params = new URLSearchParams(query);
+  const inWorkspace = ['overview', 'orders', 'activity'].includes(section);
+  const module = document.querySelector('#module-view');
+  const workspace = document.querySelector('#orders-workspace');
+  const returning = workspace.hidden;
+  workspace.hidden = !inWorkspace;
+  module.hidden = inWorkspace;
+  if (!inWorkspace) {
+    module.innerHTML = section === 'products' ? renderAdminProducts(params) : renderAdminSection(section, params);
+    module.querySelector('h1')?.setAttribute('tabindex', '-1');
+    module.querySelector('h1')?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  } else if (returning) {
+    document.getElementById(section)?.scrollIntoView();
+  }
+  document.title = `${inWorkspace ? 'Orders' : module.querySelector('h1')?.textContent || 'Store'} · GYMALKO Admin`;
   for (const link of links) {
     link.classList.toggle('active', link === current);
     if (link === current) link.setAttribute('aria-current', 'location');
@@ -216,7 +237,12 @@ function syncNavigation() {
   }
 }
 window.addEventListener('hashchange', syncNavigation);
+document.querySelector('.skip').addEventListener('click', event => {
+  event.preventDefault();
+  document.querySelector('#workspace').focus();
+});
 dialog.addEventListener('click', event => {
+  if (event.target.closest('a[href^="#products"]')) { dialog.close(); return; }
   const rect = dialog.getBoundingClientRect();
   if (event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) dialog.close();
 });

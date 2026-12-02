@@ -1,5 +1,6 @@
 import { money, escapeHTML as esc, defaultVariant } from './data.js';
 import { lineInfo, totals } from './store.js';
+import { getProductHistory } from './product-history.js';
 
 export const icons = {
   truck: '<path d="M1 5h14v12H1zM15 9h4l4 5v3h-8"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/>',
@@ -16,9 +17,15 @@ export const icons = {
 export const icon = (name, cls = '') => `<svg class="icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.arrow}</svg>`;
 export const buttonLink = (url, text, cls = '') => `<a class="button ${cls}" href="${url}">${text}${icon('arrow')}</a>`;
 export const breadcrumb = (items = []) => `<div class="breadcrumb"><a href="#/">Home</a>${items.map(([name, href]) => `<span aria-hidden="true">/</span>${href ? `<a href="${href}">${esc(name)}</a>` : `<span>${esc(name)}</span>`}`).join('')}</div>`;
-export const stars = (rating, reviews) => !reviews ? '' : `<span class="stars" aria-label="${rating} out of 5 stars">★★★★★</span><span class="rating">${rating} <span>(${reviews})</span></span>`;
+export function stars(history) {
+  const count = history.reviews.length;
+  if (!count) return '<span class="rating">0 demo reviews</span>';
+  const score = history.rating.toFixed(1);
+  const caption = count + (count === 1 ? ' demo review' : ' demo reviews');
+  return `<span class="stars" aria-hidden="true">★</span><span class="rating"><strong>${score}</strong><span class="visually-hidden"> out of 5 stars</span> <span>(${caption})</span></span>`;
+}
 export function productCard(p) {
-  return `<article class="product-card"><a class="product-image" href="#/product/${p.id}" aria-label="View ${esc(p.name)}"><img src="assets/${p.image}" alt="${esc(p.name)}" width="600" height="600" loading="lazy">${p.tag ? `<span class="product-badge">${p.tag}</span>` : ''}<span class="image-arrow" aria-hidden="true">↗</span></a><div class="product-meta"><span>${p.category}</span><div>${stars(p.rating, p.reviews)}</div></div><h3><a href="#/product/${p.id}">${p.name}</a></h3><div class="product-bottom"><div><strong>${money(p.price)}</strong>${p.compare ? `<del>${money(p.compare)}</del>` : ''}</div><button class="quick-add" data-action="quick-add" data-id="${p.id}" data-variant="${esc(defaultVariant(p))}" aria-label="Add ${esc(p.name)} to bag">+</button></div></article>`;
+  return `<article class="product-card"><a class="product-image" href="#/product/${p.id}" aria-label="View ${esc(p.name)}"><img src="assets/${p.image}" alt="${esc(p.name)}" width="600" height="600" loading="lazy">${p.tag ? `<span class="product-badge">${p.tag}</span>` : ''}<span class="image-arrow" aria-hidden="true">↗</span></a><div class="product-meta"><span>${p.category}</span><div>${stars(getProductHistory(p.id))}</div></div><h3><a href="#/product/${p.id}">${p.name}</a></h3><div class="product-bottom"><div><strong>${money(p.price)}</strong>${p.compare ? `<del>${money(p.compare)}</del>` : ''}</div><button class="quick-add" data-action="quick-add" data-id="${p.id}" data-variant="${esc(defaultVariant(p))}" aria-label="Add ${esc(p.name)} to bag">+</button></div></article>`;
 }
 export function promises() {
   return `<section class="promises" aria-label="Our promise"><div>${icon('truck')}<span><strong>$7 flat-rate shipping</strong><small>One fee per order.</small></span></div><div>${icon('shield')}<span><strong>Weight options</strong><small>Choose from single weights and sets.</small></span></div><div>${icon('return')}<span><strong>30-day returns</strong><small>For unused equipment.</small></span></div><div>${icon('strength')}<span><strong>Made for your home</strong><small>Equipment for compact spaces.</small></span></div></section>`;
@@ -26,8 +33,14 @@ export function promises() {
 export function cartLines(cart, readonly = false) {
   return cart.map(item => {
     const { product, option } = lineInfo(item.id, item.variant);
-    return `<article class="cart-line"><a class="cart-thumb" href="#/product/${item.id}"><img src="assets/${product.image}" alt="${esc(product.name)}" width="100" height="100"></a><div class="cart-line-details"><a href="#/product/${item.id}"><strong>${product.name}</strong></a><p>${esc(item.variant)}</p>${readonly ? `<span class="muted">Qty: ${item.quantity}</span>` : `<div class="line-controls"><div class="quantity small"><button data-action="cart-quantity" data-key="${esc(item.key)}" data-delta="-1" aria-label="Decrease ${esc(product.name)} quantity">−</button><span aria-label="Quantity">${item.quantity}</span><button data-action="cart-quantity" data-key="${esc(item.key)}" data-delta="1" aria-label="Increase ${esc(product.name)} quantity" ${item.quantity >= 20 ? 'disabled' : ''}>+</button></div><button class="remove" data-action="remove" data-key="${esc(item.key)}" aria-label="Remove ${esc(product.name)}">Remove</button></div>`}</div><strong class="line-price">${money(option.price * item.quantity)}</strong></article>`;
+    return lineMarkup(item, product.name, product.image, option.price, readonly);
   }).join('');
+}
+export function receiptLines(items) {
+  return items.map(item => lineMarkup(item, item.name, item.image, item.unitPrice, true)).join('');
+}
+function lineMarkup(item, name, image, unitPrice, readonly) {
+  return `<article class="cart-line"><a class="cart-thumb" href="#/product/${item.id}"><img src="assets/${esc(image)}" alt="${esc(name)}" width="100" height="100"></a><div class="cart-line-details"><a href="#/product/${item.id}"><strong>${esc(name)}</strong></a><p>${esc(item.variant)}</p>${readonly ? `<span class="muted">Qty: ${item.quantity} × ${money(unitPrice)}</span>` : `<div class="line-controls"><div class="quantity small"><button data-action="cart-quantity" data-key="${esc(item.key)}" data-delta="-1" aria-label="Decrease ${esc(name)} quantity">−</button><span aria-label="Quantity">${item.quantity}</span><button data-action="cart-quantity" data-key="${esc(item.key)}" data-delta="1" aria-label="Increase ${esc(name)} quantity" ${item.quantity >= 20 ? 'disabled' : ''}>+</button></div><button class="remove" data-action="remove" data-key="${esc(item.key)}" aria-label="Remove ${esc(name)}">Remove</button></div>`}</div><strong class="line-price">${money(unitPrice * item.quantity)}</strong></article>`;
 }
 export function summary(cart, action = true) {
   const t = totals(cart);

@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { orders, reportingPeriod, ordersInPeriod, validatePeriod, generateOrders, pageNumbers, filterOrders, orderMetrics, weeklyActivity, localOrderTime } from '../dist/admin-data.js';
-import { productById } from '../dist/data.js';
+import { historicalProducts } from '../dist/historical-catalog.js';
+import { createHash } from 'node:crypto';
+import { renderAdminSection } from '../dist/admin-sections.js';
+import { money, productById } from '../dist/data.js';
 
 test('185 consecutive local days each have 3–6 orders with all four counts represented', () => {
   const days = new Map();
@@ -13,7 +16,12 @@ test('185 consecutive local days each have 3–6 orders with all four counts rep
   }
   assert.deepEqual([...new Set(days.values())].sort(), [3, 4, 5, 6]);
 });
-test('references are unique, encode purchase timestamps, and totals use catalog prices', () => {
+test('references and paid prices match the published archive', () => {
+  assert.equal(orders.length, 814);
+  assert.equal(orderMetrics(orders).revenue, 15815700);
+  const ledger = orders.map(o => [o.id, o.subtotal, o.shipping, o.total, o.items.map(i => [i.id, i.variant, i.quantity, i.unitPrice])]);
+  assert.equal(createHash('sha256').update(JSON.stringify(ledger)).digest('hex'),
+    'fba8047a16a391d0f9628bca4a568531bc35f5fae9fd7a54aa1189ef526d449d');
   assert.equal(new Set(orders.map(o => o.id)).size, orders.length);
   for (const order of orders) {
     assert.match(order.id, /^GA-[A-Z0-9]+-[A-Z0-9]{4}$/);
@@ -21,7 +29,8 @@ test('references are unique, encode purchase timestamps, and totals use catalog 
     assert.equal(order.shipping, 700);
     assert.equal(order.total, order.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0) + 700);
     for (const item of order.items) {
-      assert.equal(item.unitPrice, productById(item.id).variants.find(v => v.name === item.variant).price);
+      const sold = historicalProducts.find(product => product.id === item.id);
+      assert.equal(item.unitPrice, sold.variants.find(v => v.name === item.variant).price);
       assert.ok(item.quantity >= 1 && item.quantity <= 3);
     }
   }
@@ -132,4 +141,34 @@ test('date selection validates archive boundaries and includes both local endpoi
   assert.equal(weeklyActivity(orders, period).reduce((sum,w)=>sum+w.count,0), selected.length);
   assert.deepEqual(ordersInPeriod(orders, reportingPeriod), orders);
   assert.equal(weeklyActivity([], period).reduce((sum,w)=>sum+w.count,0), 0);
+});
+
+test('customer pagination covers every simulated account once and finance totals reconcile', () => {
+  const count = new Set(orders.map(order => order.email)).size;
+  const labels = [];
+  for (let p = 1; p <= Math.ceil(count / 20); p++) {
+    const page = renderAdminSection('customers', new URLSearchParams({ page: p }));
+    labels.push(...page.match(/Shopper \d{4}/g));
+    assert.doesNotMatch(page, /@example\.com/);
+  }
+  assert.equal(labels.length, count);
+  assert.equal(new Set(labels).size, count);
+  const finance = renderAdminSection('finances');
+  const totalRow = finance.match(/<tfoot>([\s\S]+)<\/tfoot>/)[1];
+  for (const key of ['subtotal', 'shipping', 'total']) {
+    assert.ok(totalRow.includes(money(orders.reduce((sum, order) => sum + order[key], 0))));
+  }
+  assert.ok(totalRow.includes(`>${orders.length}<`));
+});
+
+test('discounts show the current bundles against their individually priced components', () => {
+  const discounts = renderAdminSection('discounts');
+  for (const [id, separate] of [
+    ['free-weight-kit', productById('flat-bench').price + 2 * productById('hex-dumbbell').price],
+    ['bar-storage-kit', productById('olympic-barbell').price + 2 * productById('bumper-plate').price + productById('barbell-holder').price]
+  ]) {
+    const product = productById(id);
+    assert.ok(discounts.includes(`#products?product=${id}`));
+    for (const amount of [product.price, separate, separate - product.price]) assert.ok(discounts.includes(money(amount)));
+  }
 });

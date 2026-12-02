@@ -11,6 +11,8 @@ import {
 import { addItem, createOrder } from '../dist/store.js';
 import { orders, reportingPeriod, orderMetrics } from '../dist/admin-data.js';
 import { loginPage, registerPage } from '../dist/account.js';
+import { renderAdminProducts } from '../dist/admin-products.js';
+import { renderAdminSection } from '../dist/admin-sections.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = resolve(root, 'dist');
@@ -42,9 +44,16 @@ assert.deepEqual(menu.map(([, , label]) => label), [
 ]);
 for (const [, attributes] of menu) {
   const target = attributes.match(/href="([^"]+)"/)?.[1];
-  if (!target) assert.match(attributes, /aria-disabled="true"/);
-  else if (target.startsWith('#')) assert.ok(admin.includes(`id="${target.slice(1)}"`), `Missing navigation target ${target}`);
+  assert.ok(target?.startsWith('#') && !attributes.includes('aria-disabled'), 'Every sidebar entry must be an enabled destination');
+  const section = target.slice(1);
+  if (admin.includes(`id="${section}"`)) continue;
+  const params = new URLSearchParams();
+  const panel = section === 'products' ? renderAdminProducts(params) : renderAdminSection(section, params);
+  assert.match(panel, /<h1\b/, `Missing admin section: ${section}`);
 }
+const contact = contactPage();
+assert.match(contact, /href="mailto:info@gymalko\.com"/);
+assert.doesNotMatch(contact, /hello@gymalko\.com|Strength Avenue|555-0186/);
 for (const id of ['metrics', 'activity-chart', 'order-rows', 'date-range-form', 'order-detail']) {
   assert.ok(admin.includes(`id="${id}"`), `Order dashboard is missing ${id}`);
 }
