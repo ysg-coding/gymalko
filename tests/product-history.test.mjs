@@ -42,7 +42,7 @@ test('product purchases reconcile to all active and delivered lines at their arc
   assert.deepEqual([...new Set(netOrders.map(order => order.status))].sort(), ['Delivered', 'Packed', 'Processing', 'Shipped']);
 });
 
-test('every sample review belongs to its purchase, follows delivery, and counts once in the mean', () => {
+test('every review belongs to its purchase, follows delivery, and counts once in the mean', () => {
   const allStars = new Set();
   for (const id of productIds) {
     const { purchases, reviews, ratings, rating } = getProductHistory(id);

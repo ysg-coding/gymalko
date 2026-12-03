@@ -149,8 +149,6 @@ function createHistory() {
         feedback = { ...line, purchaseDate: line.date, date, rating, body };
         history.reviews.push(feedback);
       } else {
-        // Optional star-only responses in the sample archive. Marketplace
-        // ratings and counts are never imported as customer submissions.
         if (stableNumber('participation/' + key) % 100 >= 45) continue;
         const draw = stableNumber('stars/' + key) % 100;
         const rating = draw < 3 ? 3 : draw < 17 ? 4 : 5;

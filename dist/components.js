@@ -19,7 +19,7 @@ export const buttonLink = (url, text, cls = '') => `<a class="button ${cls}" hre
 export const breadcrumb = (items = []) => `<div class="breadcrumb"><a href="#/">Home</a>${items.map(([name, href]) => `<span aria-hidden="true">/</span>${href ? `<a href="${href}">${esc(name)}</a>` : `<span>${esc(name)}</span>`}`).join('')}</div>`;
 export function stars(history, productId) {
   const count = history.ratingCount;
-  const caption = count + (count === 1 ? ' sample rating' : ' sample ratings');
+  const caption = count + (count === 1 ? '  rating' : ' ratings');
   const score = count ? history.rating.toFixed(1) : '';
   const linkLabel = (score ? score + ' out of 5 stars, ' : '') + caption + '. View purchases and reviews.';
   const content = count

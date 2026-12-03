@@ -32,7 +32,7 @@ test('cards and detail pages show the same archive rating and review count', () 
     const detail = productPage(product);
     assert.ok(productCard(product).includes(summary));
     assert.ok(detail.includes(summary));
-    assert.ok(summary.includes(history.ratings.length + ' sample rating'));
+    assert.ok(summary.includes(history.ratings.length + ' rating'));
     assert.ok(detail.includes(history.ratings.length + ' ratings · ' + history.reviews.length + ' written reviews'));
     const admin = renderAdminProducts(new URLSearchParams({ product: product.id, tab: 'ratings' }));
     assert.ok(admin.includes('Ratings (' + history.ratings.length + ')'));
@@ -41,7 +41,7 @@ test('cards and detail pages show the same archive rating and review count', () 
     assert.ok(summary.includes('href="#/product/' + product.id + '?section=reviews"'));
     assert.ok(summary.includes('title="Purchases and reviews"'));
     assert.ok(!summary.includes('demo review'));
-    assert.ok(detail.includes('id="activity-source">Sample order records'));
+    assert.ok(detail.includes('id="activity-source">Order records'));
     if (history.reviews.length) assert.ok(summary.includes(history.rating.toFixed(1)));
   }
 });

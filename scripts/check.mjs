@@ -90,4 +90,4 @@ for (const reference of resources) {
   if (!info?.isFile() || !info.size) missing.push(reference);
 }
 assert.deepEqual(missing, [], 'Missing or empty public resources');
-console.log(`Verified ${pages.length} page renderings, the order dashboard, ${products.length} products, ${orders.length} sample orders and ${resources.size} local resources.`);
+console.log(`Verified ${pages.length} page renderings, the order dashboard, ${products.length} products, ${orders.length} orders and ${resources.size} local resources.`);

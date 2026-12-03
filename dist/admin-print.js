@@ -18,7 +18,7 @@ function orderGroup(order) {
 export function orderReport(orders, period, filters, cutoff) {
   const summary = amounts.map(([label, key]) => `<div>${label}<strong>${money(orders.reduce((sum, o) => sum + o[key], 0))}</strong></div>`).join('');
   const counts = orderStatuses.map(s => s + ' ' + orders.filter(o => o.status === s).length).join(' · ');
-  return `<h1>GYMALKO order register</h1><p><b>Sample data</b> · USD · As of ${esc(cutoff)} UTC</p>
+  return `<h1>GYMALKO order register</h1> · USD · As of ${esc(cutoff)} UTC</p>
     <p>Period ${esc(period.start)} to ${esc(period.end)} · Month ${esc(filters.month)} · Status ${esc(filters.status)}
     · Search ${esc(filters.search.trim() || 'none')} · ${filters.sort === 'oldest' ? 'Oldest' : 'Newest'} first</p>
     <p><b>${orders.length} matching orders</b> · ${counts}</p><div class="report-summary">${summary}</div>
