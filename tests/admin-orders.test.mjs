@@ -7,22 +7,25 @@ import { createHash } from 'node:crypto';
 import { renderAdminSection } from '../dist/admin-sections.js';
 import { money, productById } from '../dist/data.js';
 
-test('185 consecutive local days each have 3–6 orders with all four counts represented', () => {
+test('176 consecutive local days from June 10 each have 3–6 orders with all four counts represented', () => {
   const days = new Map();
   for (const order of orders) days.set(order.placedAt.slice(0, 10), (days.get(order.placedAt.slice(0, 10)) || 0) + 1);
-  assert.equal(days.size, 185);
-  for (let day = 0; day < 185; day++) {
-    const date = new Date(Date.UTC(2026, 5, 1 + day)).toISOString().slice(0, 10);
+  assert.equal(days.size, 176);
+  for (let day = 0; day < 176; day++) {
+    const date = new Date(Date.UTC(2026, 5, 10 + day)).toISOString().slice(0, 10);
     assert.ok(days.get(date) >= 3 && days.get(date) <= 6, date);
   }
   assert.deepEqual([...new Set(days.values())].sort(), [3, 4, 5, 6]);
 });
 test('references and paid prices match the published archive', () => {
-  assert.equal(orders.length, 814);
-  assert.equal(orderMetrics(orders).gross, 15815700);
+  assert.equal(orders.length, 774);
+  assert.equal(orderMetrics(orders).gross, 15079800);
   const ledger = orders.map(o => [o.id, o.subtotal, o.shipping, o.total, o.items.map(i => [i.id, i.variant, i.quantity, i.unitPrice])]);
   assert.equal(createHash('sha256').update(JSON.stringify(ledger)).digest('hex'),
-    'fba8047a16a391d0f9628bca4a568531bc35f5fae9fd7a54aa1189ef526d449d');
+    'faf8170b34672aa2ce2b98b494822a3525d963ceb7d477b43ada96455e8005f1');
+  const buyers = orders.map(o => shopperLabel(o.email));
+  assert.equal(createHash('sha256').update(JSON.stringify(buyers)).digest('hex'),
+    '72b4468bb75ef778a356debd711c4a03d3aaf4d345f252cb90afa431d53da8f1');
   assert.equal(new Set(orders.map(o => o.id)).size, orders.length);
   for (const order of orders) {
     assert.match(order.id, /^GA-[A-Z0-9]+-[A-Z0-9]{4}$/);
@@ -54,7 +57,7 @@ test('combined filters, June filtering, reference search and chronological sorti
 });
 test('weekly chart includes both partial boundary weeks and conserves all orders', () => {
   const weeks = weeklyActivity(orders);
-  assert.equal(weeks[0].label, 'Jun 1');
+  assert.equal(weeks[0].label, 'Jun 10');
   assert.equal(weeks.at(-1).label, 'Nov 30');
   assert.equal(weeks.reduce((sum, week) => sum + week.count, 0), orders.length);
   assert.ok(new Set(weeks.slice(1, -1).map(w => w.count)).size > 3);
@@ -100,7 +103,7 @@ test('repeat customers keep their identity and address with a minimum two-week i
   assert.equal(new Set(orders.map(o => o.street)).size, 16);
 });
 test('US local purchase dates and evening bias hold', () => {
-  assert.match(localOrderTime({ placedAt: '2026-06-01T21:07:00-04:00', timeZone: 'America/New_York' }), /9:07 PM.*EDT/);
+  assert.match(localOrderTime({ placedAt: '2026-06-10T21:07:00-04:00', timeZone: 'America/New_York' }), /9:07 PM.*EDT/);
   assert.match(localOrderTime({ placedAt: '2026-11-19T21:07:00-05:00', timeZone: 'America/New_York' }), /9:07 PM.*EST/);
   let evening = 0;
   for (const order of orders) {
@@ -110,7 +113,7 @@ test('US local purchase dates and evening bias hold', () => {
     assert.equal(displayedTime, order.placedAt.slice(11, 19));
     const hour = Number(order.placedAt.slice(11, 13));
     if (hour >= 18 && hour <= 22) evening++;
-    assert.ok(order.placedAt.slice(0, 10) >= '2026-06-01' && order.placedAt.slice(0, 10) <= '2026-12-02');
+    assert.ok(order.placedAt.slice(0, 10) >= '2026-06-10' && order.placedAt.slice(0, 10) <= '2026-12-02');
     assert.ok(Date.parse(order.placedAt) <= Date.parse('2026-12-02T16:30:00+08:00'));
   }
   assert.ok(evening > orders.length * 0.4);
@@ -130,11 +133,11 @@ test('summary metrics are correct for full and empty results', () => {
 
 test('the published archive contains eight full returns and reconciles net order value', () => {
   const counts = Object.fromEntries(orderStatuses.map(status => [status, orders.filter(o => o.status === status).length]));
-  assert.deepEqual(counts, { Processing: 9, Packed: 5, Shipped: 25, Delivered: 741, Cancelled: 26, Returned: 8 });
+  assert.deepEqual(counts, { Processing: 9, Packed: 5, Shipped: 25, Delivered: 701, Cancelled: 26, Returned: 8 });
   const returned = orders.filter(o => o.status === 'Returned');
   assert.equal(returned.reduce((sum, order) => sum + order.refund, 0), 139200);
   const { gross, refunds, revenue } = orderMetrics(orders);
-  assert.deepEqual([gross, refunds, revenue], [15815700, 585300, 15230400]);
+  assert.deepEqual([gross, refunds, revenue], [15079800, 585300, 14494500]);
 });
 
 test('fulfillment histories contain only reached events, chronologically in each local time zone', () => {
@@ -214,9 +217,13 @@ test('pagination stays compact and includes current page, neighbours and boundar
 
 
 test('date selection validates archive boundaries and includes both local endpoint dates', () => {
-  assert.equal(validatePeriod('2026-06-01', '2026-12-02'), '');
+  assert.equal(validatePeriod('2026-06-10', '2026-12-02'), '');
+  const lateJune9 = { placedAt: '2026-06-09T23:59:59-07:00' };
+  const earlyJune10 = { placedAt: '2026-06-10T00:00:00-04:00' };
+  assert.ok(Date.parse(lateJune9.placedAt) > Date.parse(earlyJune10.placedAt));
+  assert.deepEqual(ordersInPeriod([lateJune9, earlyJune10], reportingPeriod), [earlyJune10]);
   assert.equal(validatePeriod('2026-10-31', '2026-10-31'), '');
-  for (const [start, end] of [['2026-05-31','2026-06-01'], ['2026-11-01','2026-12-03'], ['2026-11-02','2026-11-01'], ['', '2026-11-01'], ['2026-11-31','2026-11-01']]) assert.ok(validatePeriod(start, end));
+  for (const [start, end] of [['2026-06-09','2026-06-10'], ['2026-11-01','2026-12-03'], ['2026-11-02','2026-11-01'], ['', '2026-11-01'], ['2026-11-31','2026-11-01']]) assert.ok(validatePeriod(start, end));
   const period = { start: '2026-10-31', end: '2026-11-01' };
   const selected = ordersInPeriod(orders, period);
   assert.deepEqual(new Set(selected.map(o => o.placedAt.slice(0,10))), new Set([period.start, period.end]));

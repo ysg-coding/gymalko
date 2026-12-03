@@ -57,7 +57,7 @@ assert.doesNotMatch(contact, /hello@gymalko\.com|Strength Avenue|555-0186/);
 for (const id of ['metrics', 'activity-chart', 'order-rows', 'date-range-form', 'order-detail']) {
   assert.ok(admin.includes(`id="${id}"`), `Order dashboard is missing ${id}`);
 }
-assert.equal(reportingPeriod.start, '2026-06-01');
+assert.equal(reportingPeriod.start, '2026-06-10');
 assert.equal(reportingPeriod.end, '2026-12-02');
 assert.equal(orderMetrics(orders).count, orders.length);
 const markup = [entry, admin, ...pages].join('\n');

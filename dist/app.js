@@ -27,7 +27,7 @@ try {
   const saved = JSON.parse(sessionStorage.getItem(ORDER_KEY));
   lastOrder = restoreOrder(saved);
   if (saved && !lastOrder) sessionStorage.removeItem(ORDER_KEY);
-  if (lastOrder && (saved.version !== 2 || Object.hasOwn(saved, 'customer'))) {
+  if (lastOrder && JSON.stringify(lastOrder) !== JSON.stringify(saved)) {
     sessionStorage.setItem(ORDER_KEY, JSON.stringify(lastOrder));
   }
 } catch { /* Session receipt is optional. */ }
@@ -107,7 +107,7 @@ function render({ focus = true } = {}) {
   else if (path === '/confirmation') { page = confirmationPage(lastOrder); title = 'Order confirmation'; }
   else { page = notFoundPage(); title = 'Page not found'; }
   main.innerHTML = page;
-  document.title = `GYMALKO — ${title}`;
+  document.title = title.startsWith('GYMALKO ') ? title : `GYMALKO — ${title}`;
   document.querySelectorAll('[data-nav]').forEach(link => {
     const active = link.dataset.nav === (path === '/' ? 'home' : path.startsWith('/product/') ? 'shop' : path.slice(1));
     if (active) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');

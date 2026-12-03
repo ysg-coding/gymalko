@@ -120,7 +120,10 @@ const locations = [
 ];
 
 const dayMs = 86400000;
-const start = '2026-06-01';
+// Replaying the original stream before the reporting window preserves order IDs,
+// repeat-customer history and the published shopper numbers.
+const seedStart = Date.UTC(2026, 5, 1);
+const start = '2026-06-10';
 const end = '2026-12-02';
 export const reportingPeriod = { start, end, days: (Date.parse(end) - Date.parse(start)) / dayMs + 1 };
 const offsetFormatters = new Map(locations.map(({ timeZone }) => [
@@ -131,7 +134,7 @@ const firstNames = 'Alex Brandon Catherine David Erica Frank Gabrielle Hannah Is
 const lastNames = 'Adams Baker Chen Davis Edwards Flores Garcia Harris Irving Johnson Khan Lewis Martinez Nelson Ortiz Patel Quinn Robinson Scott Turner Underwood Walker Young Zhang'.split(' ');
 
 // A fixed seed makes this a reproducible local dataset, never a live sales feed.
-export function generateOrders(seed = 20261202) {
+function generateArchive(seed = 20261202) {
   let randomState = seed >>> 0;
   const random = () => ((randomState = (Math.imul(randomState, 1664525) + 1013904223) >>> 0) / 4294967296);
   const integer = (min, max) => min + Math.floor(random() * (max - min + 1));
@@ -168,8 +171,9 @@ export function generateOrders(seed = 20261202) {
     if (otherProducts.length && random() < 0.17) items.push(item(pick(otherProducts)));
     return items;
   };
-  for (let day = 0; day < reportingPeriod.days; day++) {
-    const date = new Date(Date.parse(reportingPeriod.start) + day * dayMs);
+  const seedDays = (Date.parse(end) - seedStart) / dayMs + 1;
+  for (let day = 0; day < seedDays; day++) {
+    const date = new Date(seedStart + day * dayMs);
     const dateText = date.toISOString().slice(0, 10);
     const weekday = date.getUTCDay();
     const weekend = weekday === 0 || weekday === 6;
@@ -209,12 +213,19 @@ export function generateOrders(seed = 20261202) {
     for (const order of daily) Object.assign(order, fulfillmentAt(order));
     result.push(...daily);
   }
-  return result.sort((a, b) => Date.parse(a.placedAt) - Date.parse(b.placedAt));
+  result.sort((a, b) => Date.parse(a.placedAt) - Date.parse(b.placedAt));
+  const originalLabels = new Map([...new Set(result.map(order => order.email))]
+    .map((email, index) => [email, 'Shopper ' + String(index + 1).padStart(4, '0')]));
+  const orders = ordersInPeriod(result, reportingPeriod);
+  const shopperLabels = new Map(orders.map(order => [order.email, originalLabels.get(order.email)]));
+  return { orders, shopperLabels };
 }
 
-export const orders = generateOrders();
-const shopperLabels = new Map([...new Set(orders.map(order => order.email))]
-  .map((email, index) => [email, 'Shopper ' + String(index + 1).padStart(4, '0')]));
+export function generateOrders(seed) {
+  return generateArchive(seed).orders;
+}
+const { orders, shopperLabels } = generateArchive();
+export { orders };
 export const shopperLabel = email => shopperLabels.get(email);
 
 export function pageNumbers(page, count) {

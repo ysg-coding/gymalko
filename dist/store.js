@@ -70,8 +70,14 @@ export function restoreOrder(saved) {
       ({ name, image } = product);
       unitPrice = option.price;
     }
-    if (typeof name !== 'string' || !name || typeof image !== 'string' || !/^[a-z\d_-]+\.(?:webp|png|jpe?g)$/i.test(image)) return null;
+    if (typeof name !== 'string' || !name.trim() || typeof image !== 'string' || !/^[a-z\d_-]+\.(?:webp|png|jpe?g)$/i.test(image)) return null;
     if (!Number.isSafeInteger(unitPrice) || unitPrice < 0) return null;
+    // Normalize the brand on a saved title without replacing its original model name.
+    // Unlisted items with no known GYMALKO identity retain their stored title.
+    if (productById(id) || historicalProducts.some(product => product.id === id) || /^GYMALKO\b/i.test(name.trim())) {
+      const model = name.trim().replace(/^(?:GYMALKO\b[\s:–—-]*)+/i, '');
+      name = model ? 'GYMALKO ' + model : 'GYMALKO';
+    }
     items.push({ id, variant, quantity, name, image, unitPrice });
   }
   const summary = amounts(items, line => line.unitPrice, saved.shipping);

@@ -237,7 +237,8 @@ function syncNavigation() {
   } else if (returning) {
     document.getElementById(section)?.scrollIntoView();
   }
-  document.title = `${inWorkspace ? 'Orders' : module.querySelector('h1')?.textContent || 'Store'} · GYMALKO Admin`;
+  const title = inWorkspace ? 'Orders' : module.querySelector('h1')?.textContent || 'Store';
+  document.title = title.startsWith('GYMALKO ') ? `${title} · Admin` : `${title} · GYMALKO Admin`;
   for (const link of links) {
     link.classList.toggle('active', link === current);
     if (link === current) link.setAttribute('aria-current', 'location');

@@ -10,7 +10,7 @@ const photographedProducts = [
   {
     id: 'hex-dumbbell',
     sceneAlt: 'An athlete curls a rubber hex dumbbell in a sunlit garage gym.',
-    name: 'Rubber Hex Dumbbell',
+    name: 'GYMALKO Rubber Hex Dumbbell',
     category: 'Dumbbells',
     price: 1249,
     variant: '5 lb · Single',
@@ -23,7 +23,7 @@ const photographedProducts = [
   {
     id: 'pull-up-bar',
     sceneAlt: 'An athlete performs a pull-up on the fixed-mount bar.',
-    name: 'Fixed Mount Pull-Up Bar',
+    name: 'GYMALKO Fixed Mount Pull-Up Bar',
     category: 'Racks & benches',
     price: 4999,
     variant: 'Matte black',
@@ -35,7 +35,7 @@ const photographedProducts = [
   {
     id: 'barbell-holder',
     sceneAlt: 'An athlete guides an unloaded barbell into the vertical holder.',
-    name: 'Five-Bar Vertical Holder',
+    name: 'GYMALKO Five-Bar Vertical Holder',
     category: 'Storage',
     price: 5999,
     variant: '5 sockets · Black',
@@ -47,7 +47,7 @@ const photographedProducts = [
   {
     id: 'bumper-plate',
     sceneAlt: 'An athlete holds the 25 LB bumper plate beside a squat rack.',
-    name: '25 LB Bumper Plate',
+    name: 'GYMALKO 25 LB Bumper Plate',
     category: 'Weight plates',
     price: 4999,
     variant: '25 lb · Single',
@@ -71,23 +71,23 @@ function makePhotoProduct({ variant, ...details }) {
 
 const packages = [
   {
-    id: 'free-weight-kit', name: 'Bench & Hex Dumbbell Kit', category: 'Gym packages',
+    id: 'free-weight-kit', name: 'GYMALKO Bench & Hex Dumbbell Kit', category: 'Gym packages',
     tag: '', image: 'flat-bench.webp', images: ['flat-bench.webp', 'hex-dumbbell.webp'],
     price: 13999, contents: [['flat-bench', 1], ['hex-dumbbell', 2]],
     subtitle: 'A compact bench and two light dumbbells for your training corner.',
     description: 'Set up the flat bench for supported presses or single-arm rows, then move to the floor with the matching five-pound dumbbells. The flat bench and hex heads both sit level between exercises.',
     variants: [{ name: 'Bench + two 5 lb dumbbells', price: 13999 }],
-    features: ['One padded Foundation Flat Bench', 'Two GYMALKO 5 lb hex dumbbells', 'Fixed bench with rubber feet'],
-    specs: [['Bench', 'Foundation Flat Bench'], ['Dumbbells', '2 × 5 lb'], ['Bench dimensions', '110 × 42 × 43 cm'], ['Included', '1 bench and 2 dumbbells']]
+    features: ['One GYMALKO Foundation Flat Bench', 'Two GYMALKO 5 lb hex dumbbells', 'Fixed bench with rubber feet'],
+    specs: [['Bench', 'GYMALKO Foundation Flat Bench'], ['Dumbbells', '2 × 5 lb'], ['Bench dimensions', '110 × 42 × 43 cm'], ['Included', '1 bench and 2 dumbbells']]
   },
   {
-    id: 'bar-storage-kit', name: 'Barbell & Storage Kit', category: 'Gym packages',
+    id: 'bar-storage-kit', name: 'GYMALKO Barbell & Storage Kit', category: 'Gym packages',
     tag: '', image: 'barbell-holder.webp', images: ['barbell-holder.webp', 'olympic-barbell.webp', 'bumper-plate.webp'],
     price: 26499, contents: [['olympic-barbell', 1], ['bumper-plate', 2], ['barbell-holder', 1]],
     subtitle: 'A training bar, a matching pair of plates and upright storage.',
-    description: 'Start with the Forge Olympic Barbell and add a 25 lb bumper plate at each end. Between sessions, unload the plates and place the bar in the five-socket holder, with room for four more bars.',
+    description: 'Start with the GYMALKO Forge Olympic Barbell and add a 25 lb bumper plate at each end. Between sessions, unload the plates and place the bar in the five-socket holder, with room for four more bars.',
     variants: [{ name: 'Bar + two 25 lb plates + holder', price: 26499 }],
-    features: ['One 20 kg Forge Olympic Barbell', 'Two GYMALKO 25 lb bumper plates', 'Five-socket floor-standing bar holder'],
+    features: ['One GYMALKO Forge Olympic Barbell (20 kg)', 'Two GYMALKO 25 lb bumper plates', 'Five-socket floor-standing bar holder'],
     specs: [['Bar', '20 kg, 220 cm'], ['Plates', '2 × 25 lb'], ['Storage capacity', '5 bars'], ['Included', '1 bar, 2 plates and 1 holder']]
   }
 ];

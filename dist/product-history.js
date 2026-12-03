@@ -31,8 +31,7 @@ const notes = {
     ['GA-MUUIZMQW-3HT1', 4, 'I ordered a second one to match my first plate. The recessed face is easy to recognize in the stack.'],
     ['GA-MQV8UY0O-MXJ0', 5, 'Good size for the training corner. I use the raised lettering to find these among my other plates.'],
     ['GA-MTDHHV1K-KCE2', 3, 'The black-on-black markings can take a second to read in my dim garage.'],
-    ['GA-MRO2IHEG-PYLP', 4, 'I wanted a single replacement plate. This option let me buy exactly one.'],
-    ['GA-MQ4SMPA8-06IY', 2, 'I prefer plates with hand holes for carrying them across the room.']
+    ['GA-MRO2IHEG-PYLP', 4, 'I wanted a single replacement plate. This option let me buy exactly one.']
   ],
   'free-weight-kit': [
     ['GA-MTS4M5NC-H9QS', 5, 'The flat bench and two light dumbbells fit in the corner of my spare room.'],
@@ -103,7 +102,6 @@ const notes = {
     ['GA-MRWT0V40-SAU3', 3, 'I mostly use the shortest side. Turning it between rounds needs more floor space than I planned.']
   ],
   'slam-ball': [
-    ['GA-MPW1JUOW-H842', 5, 'The textured shell is easy to hold and the ball stays close after a slam.'],
     ['GA-MRAPXFFS-ZQRP', 4, 'I use it for carries as well as conditioning. The low bounce is useful in my small room.'],
     ['GA-MUNAB4XC-5YD8', 3, 'It does what I want for slams, but I would pick a different ball for rebound drills.']
   ],

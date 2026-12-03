@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { access } from 'node:fs/promises';
 import { products, categories, defaultVariant } from '../dist/data.js';
+import { historicalProducts } from '../dist/historical-catalog.js';
+import { amazonComparisons, amazonComparison } from '../dist/amazon-ratings.js';
 import { addItem, createOrder, totals } from '../dist/store.js';
 
 test('catalog contains the photographed range and each category has equipment', () => {
@@ -19,6 +21,20 @@ test('catalog contains the photographed range and each category has equipment', 
     assert.ok(product.features.length >= 3 && product.specs.length >= 3);
     assert.equal(product.images[0], product.image);
     assert.equal(product.variants.find(variant => variant.name === defaultVariant(product)).price, product.price);
+  }
+});
+
+test('each store and archive title has one leading brand, independent of marketplace comparisons', () => {
+  for (const list of [products, historicalProducts]) {
+    assert.equal(list.length, 21);
+    for (const product of list) {
+      assert.match(product.name, /^GYMALKO \S/);
+      assert.equal(product.name.match(/\bGYMALKO\b/gi).length, 1);
+    }
+  }
+  for (const [id, comparison] of Object.entries(amazonComparisons)) {
+    assert.ok(amazonComparison(id).includes(comparison.brand + ' · '));
+    assert.ok(!amazonComparison(id).includes('GYMALKO '));
   }
 });
 

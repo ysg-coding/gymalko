@@ -61,11 +61,26 @@ test('legacy multi-line receipts migrate at the original prices and drop saved c
   assert.equal(receipt.version, 2);
   assert.equal(receipt.total, saved.total);
   assert.deepEqual(receipt.items.map(line => line.unitPrice), [4900, 7900]);
+  assert.deepEqual(receipt.items.map(line => line.name), ['GYMALKO Rubber Hex Dumbbell', 'GYMALKO Core Cast-Iron Kettlebell']);
   assert.equal(Object.hasOwn(receipt, 'customer'), false);
   assert.deepEqual(restoreOrder(JSON.parse(JSON.stringify(receipt))), receipt);
   assert.match(confirmationPage(receipt), /\$98\.00/);
   assert.match(confirmationPage(receipt), /\$184\.00/);
   assert.equal(restoreOrder({ ...saved, subtotal: 17701 }), null);
+});
+
+test('saved titles gain one brand prefix while retired model names and third-party items remain identifiable', () => {
+  const receipt = createOrder(addItem([], dumbbell, single, 2));
+  assert.equal(receipt.items[0].name, 'GYMALKO Rubber Hex Dumbbell');
+  for (const title of ['Archived Hex Edition', 'Gymalko Archived Hex Edition', 'GYMALKO GYMALKO Archived Hex Edition']) {
+    const line = { ...receipt.items[0], name: title };
+    const restored = restoreOrder({ ...receipt, items: [line] });
+    assert.equal(restored.items[0].name, 'GYMALKO Archived Hex Edition');
+    assert.equal(restored.items[0].unitPrice, line.unitPrice);
+    assert.deepEqual(restoreOrder(restored), restored);
+  }
+  const external = { ...receipt.items[0], id: 'external-archived-item', name: 'HANDBODE Hex Dumbbell' };
+  assert.deepEqual(restoreOrder({ ...receipt, items: [external] }).items[0], external);
 });
 
 test('catalog changes update the bag while the purchased prices, item name and receipt stay fixed', () => {
