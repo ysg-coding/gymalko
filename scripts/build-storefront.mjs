@@ -9,9 +9,7 @@ const source = join(root, 'dist');
 const files = [
   'index.html', 'styles.css', 'account.css', 'app.js', 'account.js', 'amazon-ratings.js',
   'pages.js', 'home.js', 'components.js', 'store.js', 'data.js', 'catalog-expansion.js',
-  'order-reference.js', 'historical-catalog.js', 'product-activity.js',
-  'admin.html', 'admin.css', 'admin.js', 'admin-data.js', 'admin-sections.js',
-  'admin-products.js', 'admin-product-history.js', 'fulfillment.js'
+  'order-reference.js', 'historical-catalog.js', 'product-activity.js'
 ];
 const assets = new Set([
   'hero.webp', 'barlow-condensed-extrabold.ttf', 'barlow-license.txt',
@@ -60,5 +58,5 @@ export async function buildStorefront(output = join(root, 'storefront-build')) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  console.log(`Built storefront and read-only dashboard at ${await buildStorefront()}`);
+  console.log(`Built public storefront at ${await buildStorefront()}`);
 }
