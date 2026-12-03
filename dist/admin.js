@@ -2,24 +2,10 @@ import { orders, orderStatuses, shopperLabel, reportingPeriod, ordersInPeriod, v
 import { money, escapeHTML as esc } from './data.js';
 import { renderAdminProducts } from './admin-products.js';
 import { renderAdminSection } from './admin-sections.js';
-import { orderReport } from './admin-print.js';
-import { archiveCutoff } from './fulfillment.js';
 
 const state = { search: '', month: 'all', status: 'All', sort: 'newest', page: 1 };
 let selectedPeriod = reportingPeriod;
 let scopedOrders = orders;
-const printReport = document.getElementById('order-print');
-document.getElementById('print-orders').addEventListener('click', () => window.print());
-window.addEventListener('beforeprint', () => {
-  if (document.getElementById('orders-workspace').hidden) return;
-  const cutoff = new Date(archiveCutoff).toISOString().slice(0, 16).replace('T', ' ');
-  printReport.innerHTML = orderReport(filterOrders(scopedOrders, state), selectedPeriod, state, cutoff);
-  document.body.classList.add('printing-orders');
-});
-window.addEventListener('afterprint', () => {
-  document.body.classList.remove('printing-orders');
-  printReport.replaceChildren();
-});
 const pageSize = 15;
 const dialog = document.querySelector('#order-dialog');
 const dateFormat = new Intl.DateTimeFormat('en-US', {

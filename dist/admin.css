@@ -202,30 +202,3 @@ body:has(dialog[open]) { overflow: hidden; }
 .section-head { padding: 0; margin-bottom: 18px; }
 .section-head p { margin-top: 6px; color: var(--muted); }
 .section-pager a[aria-current] { background: var(--navy); color: white; }
-
-#order-print { display: none; }
-@page order-register {
-  size: A4 portrait;
-  margin: 13mm 13mm 15mm;
-  @bottom-left { content: "GYMALKO  /  Order register"; font: 9pt Arial, sans-serif; color: #33475d; }
-  @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 9pt Arial, sans-serif; }
-}
-@media print {
-  body.printing-orders { display: block; min-width: 0; height: auto; background: white; margin: 0; }
-  body.printing-orders > :not(#order-print), body.printing-orders dialog::backdrop { display: none !important; }
-  body.printing-orders #order-print { display: block; page: order-register; font: 10pt/1.3 Arial, sans-serif; color: #172b47; }
-  #order-print h1 { margin: 0 0 2mm; font: bold 20pt Arial, sans-serif; }
-  #order-print p { margin: 1.5mm 0; }
-  .report-summary { display: flex; justify-content: space-between; border-block: 1pt solid #314767; padding: 3mm 0; margin: 3mm 0; }
-  .report-summary strong { display: block; font-size: 13pt; }
-  #order-print table { min-width: 0; width: 100%; margin-top: 3mm; table-layout: fixed; }
-  #order-print thead { display: table-header-group; }
-  #order-print tbody { break-inside: avoid; }
-  #order-print th, #order-print td { font-size: 10pt; padding: 1.4mm 1mm; text-align: right; vertical-align: top; }
-  #order-print th:first-child, #order-print td:first-child { text-align: left; }
-  #order-print th { border-block: 1pt solid #314767; color: #172b47; }
-  #order-print td span { color: #36485c; }
-  #order-print .report-order td { padding-top: 2.5mm; border: 0; }
-  #order-print .report-settlement td { font-size: 9.5pt; border-bottom: 1pt solid #8291a1; padding-bottom: 2mm; }
-  .report-settlement span { display: inline-block; margin-right: 3mm; }
-}
