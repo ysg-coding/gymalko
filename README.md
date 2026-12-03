@@ -1,10 +1,11 @@
 # GYMALKO 健身器材商城
 
-英文静态演示商城，价格以美元显示。正式域名为 `gymalko.com`，域名接入待后续完成。
+英文静态演示商城，价格以美元显示。商城和只读订单后台均通过正式域名 `gymalko.com` 提供。
 
 面向访客的页面使用英文零售文案。商品卡标注样例评分数量，商品详情区分星级和文字评价。付款、履约和账号服务在对应操作前说明演示流程。
 
-- [Cloudflare 在线商城](https://gymalko.developer-b11.workers.dev/)
+- [GYMALKO 在线商城](https://gymalko.com/)
+- [线上订单后台](https://gymalko.com/admin)可直接查看和打印项目的样例数据，无需登录。
 - [GitHub 公开仓库](https://github.com/ysg-coding/gymalko)
 
 ## 本地运行
@@ -38,9 +39,9 @@
 
 ## Cloudflare 部署
 
-Cloudflare Workers Builds 已连接本仓库的 `main` 生产分支。现有构建命令 `npm test && npm run check` 会生成 `storefront-build/`。Wrangler 使用这一目录发布访客商城，找不到的资源返回 HTTP 404。订单后台可通过本地服务的 `/admin.html` 打开。
+Cloudflare Workers Builds 已连接本仓库的 `main` 生产分支。构建命令 `npm test && npm run check` 会生成 `storefront-build/`。Wrangler 使用这一目录发布商城和订单后台。线上后台地址为 `/admin`，原链接 `/admin.html` 也可访问。
 
-`npm run build` 复制前台所需的模块、图片和字体，并从订单档案生成商品页使用的购买字段、已写评价、评分数和平均分。本地可执行 `npm run preview:production` 预览该产物；默认访问 [127.0.0.1:4174](http://127.0.0.1:4174/)。
+`npm run build` 打包前后台页面、模块及所需资产。商城商品页读取精简的购买与评价记录，后台使用完整的模拟订单档案。本地执行 `npm run preview:production` 可预览发布版本，默认访问 [127.0.0.1:4174](http://127.0.0.1:4174/)。
 
 在已授权访问 `gymalko` Worker 的环境中，可以手动发布。Wrangler 的构建命令会在上传前重新生成商城。
 

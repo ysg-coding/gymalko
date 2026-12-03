@@ -1,5 +1,5 @@
 import { products, productById, money, escapeHTML as esc } from './data.js';
-import { getProductHistory } from './product-history.js';
+import { getProductHistory } from './admin-product-history.js';
 
 function productURL(id, tab = 'purchases', page = 1) {
   return '#products?' + new URLSearchParams({ product: id, tab, page: String(page) });

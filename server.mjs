@@ -18,8 +18,14 @@ const types = {
 export async function serveFile(root, req, res) {
   try {
     if (!['GET', 'HEAD'].includes(req.method)) { res.writeHead(405); return res.end('Method not allowed'); }
-    const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-    const file = resolve(root, `.${path === '/' ? '/index.html' : path}`);
+    const url = new URL(req.url, 'http://localhost');
+    const path = decodeURIComponent(url.pathname);
+    if (path === '/admin/') {
+      res.writeHead(307, { Location: '/admin' + url.search });
+      return res.end();
+    }
+    const asset = path === '/admin' ? '/admin.html' : path;
+    const file = resolve(root, `.${asset === '/' ? '/index.html' : asset}`);
     if (!file.startsWith(root + sep)) { res.writeHead(403); return res.end('Forbidden'); }
     const info = await stat(file);
     if (!info.isFile()) { res.writeHead(404); return res.end('Not found'); }
