@@ -62,7 +62,7 @@ export function productActivity(productId, history) {
     history.units + (history.units === 1 ? ' unit' : ' units');
   return '<section class="product-activity" aria-labelledby="activity-title">' +
     '<div class="activity-heading"><h2 id="activity-title" tabindex="-1" aria-describedby="activity-source">Purchases and reviews</h2>' +
-    '<p id="activity-source">Illustrative order history and reviews. The average includes star-only ratings and written reviews from delivered sample orders. Purchases exclude cancellations and returns. Unit prices are in USD at purchase.</p></div>' +
+    '<p id="activity-source">Sample order records · Prices in USD at purchase. Ratings include delivered orders only.</p></div>' +
     '<div class="activity-columns">' +
     panel(productId, 'purchases', 'Purchase history', history.purchases, count) +
     panel(productId, 'reviews', 'Customer feedback', history.reviews, history.ratingCount + ' ratings · ' + history.reviews.length + ' written reviews') +

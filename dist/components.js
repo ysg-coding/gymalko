@@ -21,11 +21,11 @@ export function stars(history, productId) {
   const count = history.ratingCount;
   const caption = count + (count === 1 ? ' sample rating' : ' sample ratings');
   const score = count ? history.rating.toFixed(1) : '';
-  const linkLabel = (score ? score + ' out of 5 stars, ' : '') + caption + '. View illustrative order history and reviews.';
+  const linkLabel = (score ? score + ' out of 5 stars, ' : '') + caption + '. View purchases and reviews.';
   const content = count
     ? `<span class="stars" aria-hidden="true">★</span><span class="rating"><strong>${score}</strong> <span>(${caption})</span></span>`
     : '<span class="rating">No ratings</span>';
-  return `<a class="rating-link" href="#/product/${encodeURIComponent(productId)}?section=reviews" aria-label="${linkLabel}" title="Illustrative order history and reviews">${content}</a>`;
+  return `<a class="rating-link" href="#/product/${encodeURIComponent(productId)}?section=reviews" aria-label="${linkLabel}" title="Purchases and reviews">${content}</a>`;
 }
 export function productCard(p) {
   return `<article class="product-card"><a class="product-image" href="#/product/${p.id}" aria-label="View ${esc(p.name)}"><img src="assets/${p.image}" alt="${esc(p.name)}" width="600" height="600" loading="lazy">${p.tag ? `<span class="product-badge">${p.tag}</span>` : ''}<span class="image-arrow" aria-hidden="true">↗</span></a><div class="product-meta"><span>${p.category}</span><div>${stars(getProductHistory(p.id), p.id)}</div></div><h3><a href="#/product/${p.id}">${p.name}</a></h3><div class="product-bottom"><div><strong>${money(p.price)}</strong>${p.compare ? `<del>${money(p.compare)}</del>` : ''}</div><button class="quick-add" data-action="quick-add" data-id="${p.id}" data-variant="${esc(defaultVariant(p))}" aria-label="Add ${esc(p.name)} to bag">+</button></div></article>`;

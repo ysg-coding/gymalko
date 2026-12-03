@@ -39,9 +39,9 @@ test('cards and detail pages show the same archive rating and review count', () 
     assert.ok(admin.includes('Written reviews (' + history.reviews.length + ')'));
     assert.ok(admin.includes(history.ratings[0].orderId));
     assert.ok(summary.includes('href="#/product/' + product.id + '?section=reviews"'));
-    assert.ok(summary.includes('title="Illustrative order history and reviews"'));
+    assert.ok(summary.includes('title="Purchases and reviews"'));
     assert.ok(!summary.includes('demo review'));
-    assert.ok(detail.includes('id="activity-source">Illustrative order history and reviews.'));
+    assert.ok(detail.includes('id="activity-source">Sample order records'));
     if (history.reviews.length) assert.ok(summary.includes(history.rating.toFixed(1)));
   }
 });
