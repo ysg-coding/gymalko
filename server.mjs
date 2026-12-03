@@ -21,7 +21,6 @@ export async function serveFile(root, req, res) {
     const url = new URL(req.url, 'http://localhost');
     const path = decodeURIComponent(url.pathname);
     if (path === '/admin/') {
-      await stat(resolve(root, 'admin.html'));
       res.writeHead(307, { Location: '/admin' + url.search });
       return res.end();
     }
