@@ -7,112 +7,112 @@ export { orderStatuses } from './fulfillment.js';
 const locations = [
   {
     "timeZone": "America/Chicago",
-    "street": "10 Example Lane",
+    "street": "10 Lane",
     "city": "Austin",
     "state": "TX",
     "zip": "78748"
   },
   {
     "timeZone": "America/Los_Angeles",
-    "street": "22 Example Terrace",
+    "street": "22 Terrace",
     "city": "Portland",
     "state": "OR",
     "zip": "97230"
   },
   {
     "timeZone": "America/New_York",
-    "street": "33 Example Drive",
+    "street": "33 Drive",
     "city": "Charlotte",
     "state": "NC",
     "zip": "28212"
   },
   {
     "timeZone": "America/Denver",
-    "street": "48 Example Way",
+    "street": "48 Way",
     "city": "Denver",
     "state": "CO",
     "zip": "80223"
   },
   {
     "timeZone": "America/Los_Angeles",
-    "street": "57 Example Avenue",
+    "street": "57 Avenue",
     "city": "San Diego",
     "state": "CA",
     "zip": "92105"
   },
   {
     "timeZone": "America/New_York",
-    "street": "60 Example Court",
+    "street": "60 Court",
     "city": "Raleigh",
     "state": "NC",
     "zip": "27609"
   },
   {
     "timeZone": "America/Chicago",
-    "street": "77 Example Street",
+    "street": "77 Street",
     "city": "Nashville",
     "state": "TN",
     "zip": "37209"
   },
   {
     "timeZone": "America/New_York",
-    "street": "82 Example Circle",
+    "street": "82 Circle",
     "city": "Columbus",
     "state": "OH",
     "zip": "43214"
   },
   {
     "timeZone": "America/Los_Angeles",
-    "street": "95 Example Loop",
+    "street": "95 Loop",
     "city": "Seattle",
     "state": "WA",
     "zip": "98107"
   },
   {
     "timeZone": "America/Chicago",
-    "street": "108 Example Road",
+    "street": "108 Road",
     "city": "Minneapolis",
     "state": "MN",
     "zip": "55406"
   },
   {
     "timeZone": "America/Phoenix",
-    "street": "119 Example Trail",
+    "street": "119 Trail",
     "city": "Phoenix",
     "state": "AZ",
     "zip": "85018"
   },
   {
     "timeZone": "America/New_York",
-    "street": "126 Example Crescent",
+    "street": "126 Crescent",
     "city": "Atlanta",
     "state": "GA",
     "zip": "30317"
   },
   {
     "timeZone": "America/Chicago",
-    "street": "138 Example Alley",
+    "street": "138 Alley",
     "city": "Dallas",
     "state": "TX",
     "zip": "75226"
   },
   {
     "timeZone": "America/Los_Angeles",
-    "street": "140 Example Square",
+    "street": "140 Square",
     "city": "Sacramento",
     "state": "CA",
     "zip": "95820"
   },
   {
     "timeZone": "America/Denver",
-    "street": "154 Example Place",
+    "street": "154 Place",
     "city": "Salt Lake City",
     "state": "UT",
     "zip": "84111"
   },
   {
     "timeZone": "America/New_York",
-    "street": "168 Example Boulevard",
+    "street": "168 Boulevard",
     "city": "Boston",
     "state": "MA",
     "zip": "02130"
