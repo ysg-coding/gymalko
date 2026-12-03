@@ -1,5 +1,7 @@
 {
   "name": "gymalko",
+  "workers_dev": false,
+  "preview_urls": false,
   "compatibility_date": "2026-12-02",
   "build": {
     "command": "npm run build"
