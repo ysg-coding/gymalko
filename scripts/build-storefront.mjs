@@ -11,7 +11,7 @@ const files = [
   'pages.js', 'home.js', 'components.js', 'store.js', 'data.js', 'catalog-expansion.js',
   'order-reference.js', 'historical-catalog.js', 'product-activity.js',
   'admin.html', 'admin.css', 'admin.js', 'admin-data.js', 'admin-sections.js',
-  'admin-products.js', 'admin-product-history.js', 'fulfillment.js'
+  'admin-products.js', 'admin-product-history.js', 'admin-print.js', 'fulfillment.js'
 ];
 const assets = new Set([
   'hero.webp', 'barlow-condensed-extrabold.ttf', 'barlow-license.txt',
