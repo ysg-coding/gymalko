@@ -22,6 +22,7 @@ const photographedProducts = [
   },
   {
     id: 'pull-up-bar',
+    detailViews: [2, 3],
     sceneAlt: 'An athlete performs a pull-up on the fixed-mount bar.',
     name: 'GYMALKO Fixed Mount Pull-Up Bar',
     category: 'Racks & benches',
@@ -34,6 +35,7 @@ const photographedProducts = [
   },
   {
     id: 'barbell-holder',
+    detailViews: [1, 3],
     sceneAlt: 'An athlete guides an unloaded barbell into the vertical holder.',
     name: 'GYMALKO Five-Bar Vertical Holder',
     category: 'Storage',
@@ -59,12 +61,12 @@ const photographedProducts = [
   }
 ];
 
-function makePhotoProduct({ variant, ...details }) {
+function makePhotoProduct({ variant, detailViews = [1, 2, 3], ...details }) {
   const { id, price } = details;
   const image = `${id}.webp`;
   return {
     ...details, tag: '', compare: null,
-    image, images: [image, `${id}-in-use.webp`, ...[1, 2, 3].map(view => `${id}-${view}.webp`)],
+    image, images: [image, `${id}-in-use.webp`, ...detailViews.map(view => `${id}-${view}.webp`)],
     variants: [{ name: variant, price }]
   };
 }

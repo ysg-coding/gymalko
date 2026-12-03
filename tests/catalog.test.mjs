@@ -39,9 +39,15 @@ test('each store and archive title has one leading brand, independent of marketp
 });
 
 test('every product gallery resolves to local images and includes the photographed details', async () => {
+  const expectedViews = {
+    'hex-dumbbell': [1, 2, 3],
+    'pull-up-bar': [2, 3],
+    'barbell-holder': [1, 3],
+    'bumper-plate': [1, 2, 3]
+  };
   for (const product of products.slice(0, 4)) {
     assert.deepEqual(product.images, [
-      `${product.id}.webp`, `${product.id}-in-use.webp`, ...[1, 2, 3].map(view => `${product.id}-${view}.webp`)
+      `${product.id}.webp`, `${product.id}-in-use.webp`, ...expectedViews[product.id].map(view => `${product.id}-${view}.webp`)
     ]);
   }
   const images = new Set(products.flatMap(product => product.images));
