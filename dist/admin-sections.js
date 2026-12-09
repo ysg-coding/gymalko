@@ -46,7 +46,7 @@ function customerDirectory(params) {
   const rows = customers.slice(start, stop).map(({ shopper, count, total, latest }) => `
     <tr><th scope="row">${shopper}</th>
       <td>${esc(latest.city)}, ${esc(latest.state)}</td><td>${count}</td>
-      <td>${money(total)}</td><td>${localOrderDate(latest)}</td></tr>`);
+      <td>${money(total)}</td><td><a href="#orders?order=${encodeURIComponent(latest.id)}" aria-label="View order ${latest.id}">${localOrderDate(latest)}</a></td></tr>`);
   const href = page => `#customers?page=${page}`;
   const pages = pageNumbers(page, pageCount).map(p => p === '…'
     ? '<span aria-hidden="true">…</span>'

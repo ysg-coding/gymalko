@@ -38,7 +38,7 @@ export function renderAdminProducts(params) {
   const page = Math.min(pageCount, Math.max(1, Number.parseInt(params.get('page'), 10) || 1));
   const offset = (page - 1) * 12;
   const rows = records.slice(offset, offset + 12).map(record => {
-    const order = `<button type="button" class="order-link" data-order="${esc(record.orderId)}">${esc(record.orderId)}</button>`;
+    const order = `<a class="order-link" href="#orders?order=${encodeURIComponent(record.orderId)}">${esc(record.orderId)}</a>`;
     return `<tr><td>${esc(record.date)}</td><td>${order}</td><td>${esc(record.buyer)}</td><td>${esc(record.variant)}</td>
       ${feedback ? `<td>${esc(record.deliveryDate)}</td><td>${record.rating} / 5</td><td>${record.body ? esc(record.body) : '—'}</td>`
         : `<td>${esc(record.status)}</td><td>${record.quantity}</td><td>${money(record.unitPrice)}</td><td>${money(record.quantity * record.unitPrice)}</td>`}</tr>`;

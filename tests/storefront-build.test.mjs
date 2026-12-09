@@ -125,7 +125,7 @@ test('production bundle serves the storefront and read-only administration', asy
       assert.deepEqual(history, getProductHistory(id));
       const ratingPage = renderAdminProducts(new URLSearchParams({ product: id, tab: 'ratings' }));
       assert.ok(ratingPage.includes('Ratings (' + history.ratings.length + ')'));
-      if (history.ratings.length) assert.ok(ratingPage.includes('data-order="' + history.ratings[0].orderId + '"'));
+      if (history.ratings.length) assert.ok(ratingPage.includes('href="#orders?order=' + history.ratings[0].orderId + '"'));
     }
     const finances = renderAdminSection('finances', new URLSearchParams());
     const totals = ['subtotal', 'shipping', 'total', 'refund', 'netTotal'].map(key => money(

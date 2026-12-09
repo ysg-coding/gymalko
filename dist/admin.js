@@ -7,7 +7,6 @@ const state = { search: '', month: 'all', status: 'All', sort: 'newest', page: 1
 let selectedPeriod = reportingPeriod;
 let scopedOrders = orders;
 const pageSize = 15;
-const dialog = document.querySelector('#order-dialog');
 const dateFormat = new Intl.DateTimeFormat('en-US', {
   month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'
 });
@@ -20,7 +19,6 @@ const paths = {
   box: '<path d="m4 7 8-4 8 4v11l-8 4-8-4V7Zm0 0 8 4 8-4M12 11v11M8 5l8 4"/>',
   value: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.01M18 12h.01"/>',
   average: '<path d="M4 18V9m8 9V4m8 14v-6M2 21h20"/>',
-  close: '<path d="m6 6 12 12M6 18 18 6"/>',
   arrow: '<path d="m9 5 7 7-7 7"/>',
   check: '<path d="m5 12 4 4L19 6"/>',
 };
@@ -89,14 +87,14 @@ function renderTable() {
     const [item, ...otherLines] = order.items;
     const otherUnits = otherLines.reduce((sum, line) => sum + line.quantity, 0);
     return `<tr>
-      <td class="order-id"><button type="button" data-order="${order.id}" aria-label="View order ${order.id}">${order.id}</button></td>
+      <td class="order-id"><a href="#orders?order=${encodeURIComponent(order.id)}" aria-label="View order ${order.id}">${order.id}</a></td>
       <td><div class="product-cell"><img src="assets/${item.image}" alt="" width="44" height="44">
         <div><strong>${esc(item.name)}</strong><span>${esc(item.variant)} · Qty ${item.quantity}
           ${otherUnits ? `<b class="extra-items">+${otherUnits} more</b>` : ''}</span></div></div></td>
       <td class="amount">${money(order.total)}${order.refund ? '<small>Refunded</small>' : ''}</td>
       <td><div class="date-cell"><strong>${localOrderDate(order)}</strong><span>${localOrderTime(order)}</span></div></td>
       <td>${badge(order.status)}</td>
-      <td><button class="detail-button" type="button" data-order="${order.id}" aria-label="Open details for ${order.id}">${icon('arrow')}</button></td>
+      <td><a class="detail-button" href="#orders?order=${encodeURIComponent(order.id)}" aria-label="Open details for ${order.id}">${icon('arrow')}</a></td>
     </tr>`;
   }).join('');
   document.querySelector('#empty-orders').hidden = matches.length > 0;
@@ -112,39 +110,38 @@ function renderTable() {
   pagination.innerHTML = `<button type="button" data-page="${state.page - 1}" ${state.page === 1 ? 'disabled' : ''} aria-label="Previous page">‹</button>${pageNumbers(state.page, pageCount).map(page => page === '…' ? '<span class="page-gap" aria-hidden="true">…</span>' : `<button type="button" data-page="${page}" ${state.page === page ? 'aria-current="page"' : ''} aria-label="Page ${page}">${page}</button>`).join('')}<button type="button" data-page="${state.page + 1}" ${state.page === pageCount ? 'disabled' : ''} aria-label="Next page">›</button>`;
 }
 
-function showDetails(id) {
+function renderOrderDetails(id) {
   const order = orders.find(item => item.id === id);
-  if (!order) return;
+  const back = '<a class="module-back" href="#orders">← Back to orders</a>';
+  if (!order) return `${back}<h1>Order not found</h1>`;
   const units = order.items.reduce((sum, item) => sum + item.quantity, 0);
   const lines = order.items.map(item => `<article>
     <img src="assets/${item.image}" alt="" width="64" height="64">
     <div><strong><a class="module-backlink" href="#products?product=${encodeURIComponent(item.id)}">${esc(item.name)}</a></strong><span>${esc(item.variant)}</span>
       <small>Qty ${item.quantity} × ${money(item.unitPrice)}</small></div>
     <b>${money(item.unitPrice * item.quantity)}</b></article>`).join('');
-  document.querySelector('#order-detail').innerHTML = `
-    <div class="detail-heading"><h2 id="detail-title">${order.id}</h2>
-      <button class="close-button" type="button" data-close aria-label="Close order details">${icon('close')}</button></div>
-    <div class="detail-body"><div class="detail-meta">
-      <time datetime="${order.placedAt}">${localOrderDate(order)} · ${localOrderTime(order)}</time>
-      ${badge(order.status)}</div>
-    <h3 class="detail-section-title">Items <span>${units}</span></h3>
+  return `${back}<header class="page-heading"><div><h1>${order.id}</h1>
+      <p>Placed <time datetime="${order.placedAt}">${localOrderDate(order)} · ${localOrderTime(order)}</time></p>
+      </div>${badge(order.status)}</header>
+    <div class="detail-layout"><section class="detail-card"><h2>Items <span>(${units})</span></h2>
     <div class="detail-items">${lines}</div>
     <div class="detail-totals"><div><span>Subtotal</span><strong>${money(order.subtotal)}</strong></div>
       <div><span>Standard shipping</span><strong>${money(order.shipping)}</strong></div>
       <div class="total"><span>Order total</span><strong>${money(order.total)} <small>USD</small></strong></div>
-      ${order.refund ? `<div><span>Refund</span><strong>−${money(order.refund)}</strong></div>
-      <div class="total"><span>Net order value</span><strong>${money(order.netTotal)} <small>USD</small></strong></div>` : ''}</div>
-    <section class="detail-history"><h3 class="detail-section-title">Order history</h3><ol>
+      <div><span>Refund</span><strong>${order.refund ? '−' : ''}${money(order.refund)}</strong></div>
+      <div class="total"><span>Net order value</span><strong>${money(order.netTotal)} <small>USD</small></strong></div></div></section>
+    <div class="detail-side"><section class="detail-card"><h2>Customer</h2>
+      <div class="detail-customer"><span class="customer-avatar" aria-hidden="true">${esc(initials(order.customer))}</span>
+      <div><strong>${esc(order.customer)}</strong><span>${esc(shopperLabel(order.email))} · ${esc(order.email)}</span></div></div>
+      <h3>Delivery address</h3><p>${esc(order.street)}<br>
+      ${esc(order.city)}, ${esc(order.state)} ${esc(order.zip)}<br>${esc(order.country)}</p></section>
+    <section class="detail-card detail-history"><h2>Order history</h2><ol>
       ${order.events.map(event => {
         const local = { placedAt: event.at, timeZone: order.timeZone };
         return `<li><strong>${esc(event.status)}</strong><time datetime="${esc(event.at)}">${localOrderDate(local)} · ${localOrderTime(local)}</time></li>`;
       }).join('')}
-    </ol></section>
-    <div class="detail-customer"><span class="customer-avatar" aria-hidden="true">${initials(order.customer)}</span>
-      <div><strong>${esc(order.customer)}</strong><span>${esc(shopperLabel(order.email))} · ${esc(order.email)}</span></div></div>
-    <div class="detail-address"><h3>Delivery address</h3><p>${esc(order.street)}<br>
-      ${esc(order.city)}, ${esc(order.state)} ${esc(order.zip)}<br>${esc(order.country)}</p></div></div>`;
-  dialog.showModal();
+    </ol></section></div></div>
+    <p class="archive-note">Sample order archive · As of ${shortDate(reportingPeriod.end)}</p>`;
 }
 
 
@@ -202,9 +199,6 @@ document.querySelector('#reset-filters').addEventListener('click', () => {
   document.querySelector('#order-search').focus();
 });
 document.addEventListener('click', event => {
-  const orderButton = event.target.closest('[data-order]');
-  if (orderButton) showDetails(orderButton.dataset.order);
-  if (event.target.closest('[data-close]')) dialog.close();
   const tab = event.target.closest('[data-status]');
   if (tab) {
     state.status = tab.dataset.status; state.page = 1; renderTable();
@@ -217,20 +211,22 @@ document.addEventListener('click', event => {
   }
 });
 function syncNavigation() {
-  if (dialog.open) dialog.close();
   const links = [...document.querySelectorAll('[data-section]')];
   const [fragment, query] = location.hash.slice(1).split('?');
   const current = links.find(link => link.dataset.section === fragment) || links.find(link => link.hash === '#orders');
   const section = current.dataset.section;
   const params = new URLSearchParams(query);
-  const inWorkspace = ['overview', 'orders', 'activity'].includes(section);
+  const isOrderDetail = fragment === 'orders' && params.has('order');
+  const inWorkspace = !isOrderDetail && ['overview', 'orders', 'activity'].includes(section);
   const module = document.querySelector('#module-view');
   const workspace = document.querySelector('#orders-workspace');
   const returning = workspace.hidden;
   workspace.hidden = !inWorkspace;
   module.hidden = inWorkspace;
   if (!inWorkspace) {
-    module.innerHTML = section === 'products' ? renderAdminProducts(params) : renderAdminSection(section, params);
+    if (isOrderDetail) module.innerHTML = renderOrderDetails(params.get('order'));
+    else if (section === 'products') module.innerHTML = renderAdminProducts(params);
+    else module.innerHTML = renderAdminSection(section, params);
     module.querySelector('h1')?.setAttribute('tabindex', '-1');
     module.querySelector('h1')?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -249,11 +245,6 @@ window.addEventListener('hashchange', syncNavigation);
 document.querySelector('.skip').addEventListener('click', event => {
   event.preventDefault();
   document.querySelector('#workspace').focus();
-});
-dialog.addEventListener('click', event => {
-  if (event.target.closest('a[href^="#products"]')) { dialog.close(); return; }
-  const rect = dialog.getBoundingClientRect();
-  if (event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) dialog.close();
 });
 renderOverview();
 renderTable();

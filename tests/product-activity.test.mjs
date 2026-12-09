@@ -64,7 +64,7 @@ test('product history renders the first page with the historical price and order
     assert.ok(purchaseRows.includes(money(item.unitPrice)));
     assert.ok(purchaseRows.includes('datetime="' + item.date + '"'));
     assert.ok(purchaseRows.includes('class="record-status">' + item.status));
-    const adminRow = admin.match(new RegExp('<tr><td>' + item.date + '</td><td><button[^>]*data-order="' + item.orderId + '"[\\s\\S]*?</tr>'))[0];
+    const adminRow = admin.match(new RegExp('<tr><td>' + item.date + '</td><td><a[^>]*href="#orders\\?order=' + item.orderId + '"[\\s\\S]*?</tr>'))[0];
     assert.ok(adminRow.includes('<td>' + item.status + '</td>'));
     assert.ok(adminRow.includes('<td>' + item.quantity + '</td><td>' + money(item.unitPrice) + '</td>'));
   }

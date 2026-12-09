@@ -54,7 +54,7 @@ for (const [, attributes] of menu) {
 const contact = contactPage();
 assert.match(contact, /href="mailto:info@gymalko\.com"/);
 assert.doesNotMatch(contact, /hello@gymalko\.com|Strength Avenue|555-0186/);
-for (const id of ['metrics', 'activity-chart', 'order-rows', 'date-range-form', 'order-detail']) {
+for (const id of ['metrics', 'activity-chart', 'order-rows', 'date-range-form', 'module-view']) {
   assert.ok(admin.includes(`id="${id}"`), `Order dashboard is missing ${id}`);
 }
 assert.equal(reportingPeriod.start, '2026-06-10');
