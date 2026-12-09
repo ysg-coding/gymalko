@@ -1,4 +1,5 @@
-import { orders, orderStatuses, shopperLabel, reportingPeriod, ordersInPeriod, validatePeriod, pageNumbers, filterOrders, orderMetrics, weeklyActivity, localOrderTime, localOrderDate } from './admin-data.js';
+import { archiveCutoff } from './fulfillment.js';
+import { orders, orderStatuses, reportingPeriod, ordersInPeriod, validatePeriod, pageNumbers, filterOrders, orderMetrics, weeklyActivity, localOrderTime, localOrderDate } from './admin-data.js';
 import { money, escapeHTML as esc } from './data.js';
 import { renderAdminProducts } from './admin-products.js';
 import { renderAdminSection } from './admin-sections.js';
@@ -21,6 +22,8 @@ const paths = {
   average: '<path d="M4 18V9m8 9V4m8 14v-6M2 21h20"/>',
   arrow: '<path d="m9 5 7 7-7 7"/>',
   check: '<path d="m5 12 4 4L19 6"/>',
+  eye: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff: '<path d="m3 3 18 18M10.6 6.1A11.7 11.7 0 0 1 12 6c6.5 0 10 6 10 6a17.4 17.4 0 0 1-2.1 2.8M6.2 6.2C3.4 8.1 2 12 2 12s3.5 6 10 6c1.8 0 3.4-.5 4.7-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
 };
 const icon = name => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[name]}</svg>`;
 const badge = status => `<span class="status-badge ${status.toLowerCase()}"><i aria-hidden="true"></i>${status}</span>`;
@@ -132,8 +135,9 @@ function renderOrderDetails(id) {
       <div class="total"><span>Net order value</span><strong>${money(order.netTotal)} <small>USD</small></strong></div></div></section>
     <div class="detail-side"><section class="detail-card"><h2>Customer</h2>
       <div class="detail-customer"><span class="customer-avatar" aria-hidden="true">${esc(initials(order.customer))}</span>
-      <div><strong>${esc(order.customer)}</strong><span>${esc(shopperLabel(order.email))} · ${esc(order.email)}</span></div></div>
-      <h3>Delivery address</h3><p>${esc(order.street)}<br>
+      <div><strong>${esc(order.customer)}</strong><span class="customer-email-line" id="customer-email-detail" aria-live="polite"><span class="email-sensitive" aria-hidden="true">••••••••••••</span><span class="email-full" hidden>${esc(order.email)}</span><button class="privacy-toggle email-toggle" type="button" data-email-toggle aria-label="Show email address" aria-expanded="false" aria-controls="customer-email-detail">${icon('eye')}</button></span></div></div>
+      <div class="address-heading"><h3>Delivery address</h3><button class="privacy-toggle" type="button" data-address-toggle aria-label="Show full delivery address" aria-expanded="false" aria-controls="delivery-address-detail">${icon('eye')}</button></div>
+      <p class="delivery-address" id="delivery-address-detail" aria-live="polite"><span class="address-sensitive" aria-hidden="true">•••••••• ••••••••</span><span class="address-full" hidden>${esc(order.company)}<br>${esc(order.street)}</span><br>
       ${esc(order.city)}, ${esc(order.state)} ${esc(order.zip)}<br>${esc(order.country)}</p></section>
     <section class="detail-card detail-history"><h2>Order history</h2><ol>
       ${order.events.map(event => {
@@ -141,7 +145,7 @@ function renderOrderDetails(id) {
         return `<li><strong>${esc(event.status)}</strong><time datetime="${esc(event.at)}">${localOrderDate(local)} · ${localOrderTime(local)}</time></li>`;
       }).join('')}
     </ol></section></div></div>
-    <p class="archive-note">Sample order archive · As of ${shortDate(reportingPeriod.end)}</p>`;
+    <p class="archive-note">Order record · Last updated ${shortDate(archiveCutoff)}</p>`;
 }
 
 
@@ -199,6 +203,28 @@ document.querySelector('#reset-filters').addEventListener('click', () => {
   document.querySelector('#order-search').focus();
 });
 document.addEventListener('click', event => {
+  const addressButton = event.target.closest('[data-address-toggle]');
+  if (addressButton) {
+    const show = addressButton.getAttribute('aria-expanded') !== 'true';
+    const address = addressButton.closest('.detail-card').querySelector('.delivery-address');
+    addressButton.setAttribute('aria-expanded', String(show));
+    addressButton.setAttribute('aria-label', show ? 'Hide full delivery address' : 'Show full delivery address');
+    addressButton.innerHTML = icon(show ? 'eyeOff' : 'eye');
+    address.querySelector('.address-sensitive').hidden = show;
+    address.querySelector('.address-full').hidden = !show;
+    return;
+  }
+  const emailButton = event.target.closest('[data-email-toggle]');
+  if (emailButton) {
+    const show = emailButton.getAttribute('aria-expanded') !== 'true';
+    const email = emailButton.closest('.customer-email-line');
+    emailButton.setAttribute('aria-expanded', String(show));
+    emailButton.setAttribute('aria-label', show ? 'Hide email address' : 'Show email address');
+    emailButton.innerHTML = icon(show ? 'eyeOff' : 'eye');
+    email.querySelector('.email-sensitive').hidden = show;
+    email.querySelector('.email-full').hidden = !show;
+    return;
+  }
   const tab = event.target.closest('[data-status]');
   if (tab) {
     state.status = tab.dataset.status; state.page = 1; renderTable();
@@ -248,7 +274,6 @@ document.querySelector('.skip').addEventListener('click', event => {
 });
 renderOverview();
 renderTable();
-document.querySelector('.nav-count').textContent = orders.length;
 syncNavigation();
 new ResizeObserver(() => {
   if (Math.max(240, Math.round(chart.getBoundingClientRect().width)) !== chartWidth) renderChart();

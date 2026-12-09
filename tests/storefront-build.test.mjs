@@ -73,9 +73,11 @@ test('production bundle serves the storefront and read-only administration', asy
     assert.deepEqual([...graph.keys()].filter(file => /^\/(?:admin[.\/-]|fulfillment\.js)/.test(file)), []);
     const payload = [...graph.values()].join('\n');
     assert.doesNotMatch(payload, /admin-data\.js|admin-product-history\.js|fulfillment\.js|generateOrders\(/);
-    for (const { email, street } of orders) {
+    for (const { email, street, customer, company } of orders) {
       assert.ok(!payload.includes(email));
       assert.ok(!payload.includes(street));
+      assert.ok(!payload.includes(customer));
+      assert.ok(!payload.includes(company));
     }
     const { getProductHistory: publicHistory } = await published('product-history.js');
     const { homePage: publicHome, productPage: publicProduct } = await published('pages.js');

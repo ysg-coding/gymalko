@@ -1,5 +1,5 @@
 import { products, productById, defaultVariant, money, escapeHTML as esc } from './data.js';
-import { addItem, setQuantity, sanitizeCart, totals, createOrder, restoreOrder } from './store.js';
+import { addItem, setQuantity, sanitizeCart, totals, restoreOrder } from './store.js';
 import { homePage, shopPage, productPage, aboutPage, contactPage, cartPage, checkoutPage, confirmationPage, notFoundPage } from './pages.js';
 import { productCard, cartLines, emptyCart, icon, buttonLink, summary } from './components.js';
 import { loginPage, registerPage, initAccount } from './account.js';
@@ -30,7 +30,7 @@ try {
   if (lastOrder && JSON.stringify(lastOrder) !== JSON.stringify(saved)) {
     sessionStorage.setItem(ORDER_KEY, JSON.stringify(lastOrder));
   }
-} catch { /* Session receipt is optional. */ }
+} catch { /* Session order is optional. */ }
 
 function notify(message) {
   const el = document.querySelector('#toast');
@@ -236,6 +236,7 @@ document.addEventListener('keydown', event => {
 document.addEventListener('input', event => {
   if (event.target.id === 'catalog-search') refreshCatalog();
   if (event.target.matches('input,textarea')) event.target.setCustomValidity('');
+  if (event.target.closest('#checkout-form')) document.querySelector('#checkout-error').textContent = '';
 });
 document.addEventListener('change', event => {
   if (event.target.id === 'catalog-sort') refreshCatalog();
@@ -279,24 +280,12 @@ document.addEventListener('submit', async event => {
   }
   if (form.id === 'checkout-form') {
     if (ordering) return;
-    try {
-      ordering = true;
-      const reviewed = JSON.stringify(cart);
-      let submitted = false;
-      await mutateCart(current => {
-        if (JSON.stringify(current) !== reviewed) return current;
-        lastOrder = createOrder(current);
-        submitted = true;
-        return [];
-      });
-      if (!submitted) {
-        notify('Your bag changed in another tab. Review the updated items before checking out.');
-        return;
-      }
-      try { sessionStorage.setItem(ORDER_KEY, JSON.stringify(lastOrder)); } catch { /* In-memory receipt remains available. */ }
-      location.hash = '/confirmation';
-    } catch (error) { notify(error.message); }
-    finally { ordering = false; }
+    ordering = true;
+    form.setAttribute('aria-busy', 'true');
+    const submit = form.querySelector('[type="submit"]');
+    submit.disabled = true;
+    submit.classList.add('is-loading');
+    submit.innerHTML = 'Placing your order… <span class="loading-spinner" aria-hidden="true"></span>';
   }
 });
 window.addEventListener('hashchange', () => render());
@@ -314,7 +303,7 @@ if (context?.registerTool) {
   try {
     Promise.resolve(context.registerTool({
       name: 'add_equipment_to_bag', title: 'Add equipment to bag',
-      description: 'Add a GYMALKO catalog product and its exact variant to this browser’s local demonstration shopping bag. Opens the bag; does not place an order.',
+      description: 'Add a GYMALKO catalog product and its exact variant to the shopping bag. Opens the bag without placing an order.',
       inputSchema: { type: 'object', properties: { productId: { type: 'string', enum: products.map(p => p.id) }, variant: { type: 'string' }, quantity: { type: 'integer', minimum: 1, maximum: 20 } }, required: ['productId', 'variant', 'quantity'], additionalProperties: false },
       annotations: { readOnlyHint: false, untrustedContentHint: false },
       async execute(input) {

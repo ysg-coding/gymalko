@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { orders, reportingPeriod, shopperLabel } from '../dist/admin-data.js';
+import { orders, reportingPeriod } from '../dist/admin-data.js';
 import { getProductHistory } from '../dist/product-history.js';
 
 const productIds = new Set(orders.flatMap(order => order.items.map(item => item.id)));
@@ -22,12 +22,14 @@ test('product purchases reconcile to all active and delivered lines at their arc
       assert.equal(purchase.unitPrice, item.unitPrice);
       assert.equal(purchase.date, order.placedAt.slice(0, 10));
       assert.equal(purchase.placedAt, order.placedAt);
-      assert.equal(purchase.buyer, shopperLabel(order.email));
+      assert.equal(purchase.customer, order.customer);
+      const [firstName, ...surnames] = order.customer.split(' ');
+      assert.equal(purchase.buyer, `${firstName} ${surnames.map(name => name[0] + '.').join(' ')}`);
       assert.equal(purchase.status, order.status);
       assert.equal(purchase.deliveryDate, order.deliveryDate);
       assert.ok(!['Cancelled', 'Returned'].includes(purchase.status));
-      assert.match(purchase.buyer, /^Shopper \d+$/);
-      assert.deepEqual(Object.keys(purchase).sort(), ['buyer', 'date', 'deliveryDate', 'orderId', 'placedAt', 'quantity', 'status', 'unitPrice', 'variant']);
+      assert.match(purchase.buyer, /^[A-Z][a-z]+ (?:[A-Z]\. ?)+$/);
+      assert.deepEqual(Object.keys(purchase).sort(), ['buyer', 'customer', 'date', 'deliveryDate', 'orderId', 'placedAt', 'quantity', 'status', 'unitPrice', 'variant']);
       if (index) assert.ok(history.purchases[index - 1].date >= purchase.date);
       const key = [id, order.id, item.variant].join('/');
       assert.ok(!indexed.has(key));
@@ -62,6 +64,7 @@ test('every review belongs to its purchase, follows delivery, and counts once in
       assert.equal(review.quantity, purchase.quantity);
       assert.equal(review.unitPrice, purchase.unitPrice);
       assert.equal(review.buyer, purchase.buyer);
+      assert.equal(review.customer, purchase.customer);
       assert.ok(review.purchaseDate < review.deliveryDate && review.deliveryDate < review.date);
       assert.ok(review.date <= reportingPeriod.end);
       assert.ok(Number.isInteger(review.rating) && review.rating >= 1 && review.rating <= 5);

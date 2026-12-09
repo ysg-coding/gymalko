@@ -1,5 +1,5 @@
 // Snapshot is an instant; warehouse milestones use the customer's local date.
-export const archiveCutoff = Date.parse('2026-12-02T16:30:00+08:00');
+export const archiveCutoff = Date.parse('2026-12-09T10:45:00+08:00');
 export const orderStatuses = Object.freeze(['Processing', 'Packed', 'Shipped', 'Delivered', 'Cancelled', 'Returned']);
 const zoneFormats = new Map();
 

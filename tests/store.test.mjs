@@ -54,7 +54,7 @@ test('checkout takes a cart snapshot and encodes the purchase time in the refere
 });
 
 test('legacy multi-line receipts migrate at the original prices and drop saved contact details', () => {
-  const saved = { id: 'GA-OLD1-ABCD', date: '2026-12-02T06:00:00Z', customer: 'Example customer',
+  const saved = { id: 'GA-OLD1-ABCD', date: '2026-12-02T06:00:00Z', customer: 'Avery customer',
     items: [{ id: dumbbell, variant: single, quantity: 2 }, { id: 'cast-kettlebell', variant: '12 kg', quantity: 1 }],
     count: 3, subtotal: 17700, shipping: 700, total: 18400 };
   const receipt = restoreOrder(saved);

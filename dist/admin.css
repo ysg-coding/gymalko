@@ -38,7 +38,6 @@ svg { width: 19px; height: 19px; flex-shrink: 0; fill: none; stroke: currentColo
 .sidebar nav a[href]:hover, .storefront-link:hover { background: #1c365c; }
 .sidebar nav a.active { background: var(--active); box-shadow: inset 3px 0 #95bfff; font-weight: 650; }
 .sidebar nav a { color: white; }
-.nav-count { margin-left: auto; color: var(--navy); background: #e2edff; border-radius: 4px; padding: 0 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
 .sidebar-bottom { margin-top: auto; padding-top: 22px; }
 .storefront-link { border-top: 1px solid #385073; border-radius: 0; font-size: 13px; }
 .storefront-link span { margin-left: auto; }
@@ -140,12 +139,22 @@ tbody tr:hover { background: #f9fbff; }
 .detail-history time { color: var(--muted); font-size: 12px; }
 
 .detail-card h3 { font-size: 14px; margin-top: 16px; }
+.address-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.address-heading h3 { margin-top: 0; }
+.privacy-toggle { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; color: var(--muted); }
+.privacy-toggle:hover { color: var(--blue); background: var(--tint); }
+.privacy-toggle svg { width: 18px; height: 18px; }
+.delivery-address { margin-top: 8px; line-height: 1.65; }
+.address-sensitive { color: var(--muted); letter-spacing: 2px; }
 .detail-items article { padding-block: 10px; border-bottom: 1px solid var(--line); }
 .detail-items b { margin-left: auto; white-space: nowrap; }
 .detail-totals { padding-block: 10px; }
 .detail-totals > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 4px; }
 .detail-totals .total { font-size: 16px; margin-top: 6px; border-top: 1px solid var(--line); padding-top: 8px; }
 .detail-customer { margin-top: 12px; }
+.detail-customer div > .customer-email-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.email-toggle { width: 26px; height: 26px; }
+.email-sensitive { letter-spacing: 2px; }
 .customer-avatar { display: inline-grid; place-items: center; width: 33px; height: 33px; border-radius: 50%; background: var(--tint); color: var(--blue); }
 @media (max-width: 1000px) {
   .detail-layout { grid-template-columns: 1fr; }

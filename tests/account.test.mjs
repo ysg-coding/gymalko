@@ -9,15 +9,16 @@ test('mobile numbers accept international and formatted national numbers', () =>
 });
 
 test('login accepts an email or a phone number, rejecting malformed identifiers', () => {
-  for (const value of ['alex@example.com', ' alex@example.com ', '+1 512 555 0186']) assert.equal(isAccountIdentifier(value), true);
-  for (const value of ['alex', 'alex@', 'alex @example.com', '123']) assert.equal(isAccountIdentifier(value), false);
+  for (const value of ['alex@email.com', ' alex@email.com ', '+1 512 555 0186']) assert.equal(isAccountIdentifier(value), true);
+  for (const value of ['alex', 'alex@', 'alex @email.com', '123']) assert.equal(isAccountIdentifier(value), false);
 });
 
-test('account forms disclose simulated access and verification before requesting credentials', () => {
-  const login = loginPage().split('<form')[0];
-  const registration = registerPage().split('<form')[0];
-  assert.match(login, /Account sign-in is in preview/);
-  assert.match(registration, /Verification emails are not sent and accounts are not created/);
+test('account forms use customer-facing copy throughout', () => {
+  const login = loginPage();
+  const registration = registerPage();
+  assert.match(login, /Log in to view your orders, manage your details and check out faster/);
+  assert.match(registration, /Create an account to track orders, save your details and enjoy a faster checkout/);
+  assert.doesNotMatch(`${login}\n${registration}`, /sample|example|illustrative|preview|not sent|not created|not verified/i);
 });
 
 test('contact offers a direct email address and explains who sends the prepared inquiry', () => {

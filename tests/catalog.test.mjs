@@ -60,7 +60,7 @@ test('each option can be checked out at its catalog price and flat shipping rate
       assert.ok(Number.isInteger(variant.price) && variant.price > 0);
       const cart = addItem([], product.id, variant.name, 2);
       assert.equal(totals(cart).total, variant.price * 2 + 700);
-      const order = createOrder(cart, 'Preview');
+      const order = createOrder(cart);
       assert.equal(order.items[0].id, product.id);
       assert.equal(order.items[0].variant, variant.name);
       assert.equal(order.total, variant.price * 2 + 700);

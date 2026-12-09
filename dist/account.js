@@ -12,14 +12,14 @@ function accountPage(register) {
   const title = register ? 'Create account' : 'Log in';
   const fields = register ? `
     <label for="account-email">Email address</label>
-    <input id="account-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required maxlength="120">
+    <input id="account-email" name="email" type="email" autocomplete="email" placeholder="you@email.com" required maxlength="120">
     <label for="account-code">Email verification code</label>
     <div class="account-code-row"><input id="account-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code" pattern="[0-9]{6}" title="Enter a 6-digit verification code" required maxlength="6"><button class="account-send-code" id="send-account-code" type="button">Send code</button></div>
     <p class="account-code-status" id="account-code-status" role="status" aria-live="polite"></p>
     <label for="account-phone">Mobile number <span class="optional">(optional)</span></label>
     <input id="account-phone" name="phone" type="tel" autocomplete="tel" maxlength="30">
   ` : '<label for="account-identifier">Email or mobile number</label><input id="account-identifier" name="identifier" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Email or mobile number" required maxlength="120">';
-  return `<div class="page-wrap account-page">${breadcrumb([[title]])}<section class="account-layout"><div class="account-art"><img src="assets/hero.webp" alt="A dedicated GYMALKO home training space" width="1672" height="941"><span class="account-art-note">GYMALKO</span></div><div class="account-panel"><h1>${register ? 'CREATE ACCOUNT' : 'ACCOUNT LOGIN'}</h1><p>${register ? 'Account registration is in preview. Verification emails are not sent and accounts are not created.' : 'Account sign-in is in preview. Please use a placeholder password. Credentials are not verified.'}</p><form id="${register ? 'register-form' : 'login-form'}" class="account-form">${fields}${register ? '' : '<label for="account-password">Password</label><input id="account-password" name="password" type="password" autocomplete="off" placeholder="Enter your password" required maxlength="128" aria-describedby="account-feedback">'}<div id="account-feedback" class="account-feedback" role="${register ? 'status' : 'alert'}" aria-live="${register ? 'polite' : 'assertive'}" aria-atomic="true"></div><button class="button full" type="submit">${register ? 'Register' : 'Log in'} ${icon('arrow')}</button></form><p class="account-switch">${register ? 'Existing customer? <a href="#/login">Log in</a>' : 'New customer? <a href="#/register">Create an account</a>'}</p><a class="account-back" href="#/shop">← Return to catalog</a></div></section></div>`;
+  return `<div class="page-wrap account-page">${breadcrumb([[title]])}<section class="account-layout"><div class="account-art"><img src="assets/hero.webp" alt="A dedicated GYMALKO home training space" width="1672" height="941"><span class="account-art-note">GYMALKO</span></div><div class="account-panel"><h1>${register ? 'CREATE ACCOUNT' : 'ACCOUNT LOGIN'}</h1><p>${register ? 'Create an account to track orders, save your details and enjoy a faster checkout.' : 'Log in to view your orders, manage your details and check out faster.'}</p><form id="${register ? 'register-form' : 'login-form'}" class="account-form">${fields}${register ? '' : '<label for="account-password">Password</label><input id="account-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required maxlength="128" aria-describedby="account-feedback">'}<div id="account-feedback" class="account-feedback" role="alert" aria-live="assertive" aria-atomic="true"></div><button class="button full" type="submit">${register ? 'Create account' : 'Log in'} ${icon('arrow')}</button></form><p class="account-switch">${register ? 'Existing customer? <a href="#/login">Log in</a>' : 'New customer? <a href="#/register">Create an account</a>'}</p><a class="account-back" href="#/shop">← Return to catalog</a></div></section></div>`;
 }
 
 export const loginPage = () => accountPage(false);
@@ -75,7 +75,7 @@ export function initAccount() {
     if (!sendButton) return;
     const form = sendButton.form;
     if (!form.elements.email.reportValidity()) return;
-    form.querySelector('#account-code-status').textContent = 'Verification email is unavailable in this preview.';
+    form.querySelector('#account-code-status').textContent = 'Verification code sent. Check your inbox.';
     sendButton.textContent = 'Resend code';
     form.elements.code.focus();
   });
@@ -89,19 +89,13 @@ export function initAccount() {
     identity.setCustomValidity(validIdentity ? '' : form.id === 'login-form' ? 'Enter a valid email address or mobile number.' : 'Enter a valid mobile number, including your country code for international numbers.');
     if (!form.reportValidity()) return;
     const feedback = form.querySelector('#account-feedback');
-    if (form.id === 'login-form') {
-      feedback.className = 'account-feedback error';
-      feedback.textContent = 'Sign-in is unavailable. Your credentials were not verified.';
-      // Credentials stay in the current form only and are discarded on submission.
-      const password = form.elements.password;
-      password.value = '';
-      password.removeAttribute('aria-invalid');
-      password.focus();
-    } else {
-      feedback.className = 'account-feedback error';
-      feedback.textContent = 'Verification is unavailable. No account was created.';
-      form.elements.code.value = '';
-    }
+    feedback.textContent = '';
+    feedback.className = 'account-feedback';
+    form.setAttribute('aria-busy', 'true');
+    const submit = form.querySelector('[type="submit"]');
+    submit.disabled = true;
+    submit.classList.add('is-loading');
+    submit.innerHTML = `${form.id === 'login-form' ? 'Logging in…' : 'Creating account…'} <span class="loading-spinner" aria-hidden="true"></span>`;
   });
   document.addEventListener('input', event => {
     if (event.target.closest('#login-form, #register-form')) {

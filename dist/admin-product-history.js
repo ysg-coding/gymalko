@@ -1,4 +1,4 @@
-import { orders, reportingPeriod, shopperLabel } from './admin-data.js';
+import { orders, reportingPeriod } from './admin-data.js';
 import { offsetDay, stableNumber } from './fulfillment.js';
 
 // The full dashboard history keeps written feedback attached to its original order.
@@ -129,9 +129,11 @@ function createHistory() {
     for (const { id, variant, quantity, unitPrice } of order.items) {
       if (!byProduct.has(id)) byProduct.set(id, emptyHistory());
       const history = byProduct.get(id);
+      const [firstName, ...surnames] = order.customer.split(' ');
       const line = {
         orderId: order.id, date: purchaseDate, placedAt: order.placedAt,
-        buyer: shopperLabel(order.email), status: order.status, deliveryDate: order.deliveryDate,
+        buyer: `${firstName} ${surnames.map(name => name[0] + '.').join(' ')}`, customer: order.customer,
+        status: order.status, deliveryDate: order.deliveryDate,
         variant, quantity, unitPrice
       };
       history.purchases.push(line);

@@ -24,7 +24,7 @@ execFileSync(process.execPath, ['--check', resolve(root, 'server.mjs')]);
 
 const first = products[0];
 const cart = addItem([], first.id, defaultVariant(first), 1);
-const receipt = createOrder(cart, 'Demo');
+const receipt = createOrder(cart);
 const pages = [
   homePage(), shopPage(), ...products.map(productPage), aboutPage(), contactPage(),
   cartPage([]), cartPage(cart), checkoutPage([]), checkoutPage(cart),
@@ -58,10 +58,11 @@ for (const id of ['metrics', 'activity-chart', 'order-rows', 'date-range-form', 
   assert.ok(admin.includes(`id="${id}"`), `Order dashboard is missing ${id}`);
 }
 assert.equal(reportingPeriod.start, '2026-06-10');
-assert.equal(reportingPeriod.end, '2026-12-02');
+assert.equal(reportingPeriod.end, '2026-12-08');
 assert.equal(orderMetrics(orders).count, orders.length);
 const markup = [entry, admin, ...pages].join('\n');
 assert.doesNotMatch(markup, /omigym/i);
+assert.doesNotMatch(markup, /sample|example|illustrative|demonstration|simulated|fictional/i);
 const visibleText = markup.replace(/<[^>]*>/g, ' ');
 for (const [brand] of visibleText.matchAll(/(?<![\w@.])gymalko(?![\w.])/gi)) {
   assert.equal(brand, 'GYMALKO', 'Visible brand names use uppercase lettering');

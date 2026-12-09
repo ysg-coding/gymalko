@@ -1,12 +1,10 @@
-import { orders, pageNumbers, localOrderDate, shopperLabel } from './admin-data.js';
+import { orders, pageNumbers, localOrderDate } from './admin-data.js';
 import { products, productById, money, escapeHTML as esc } from './data.js';
 
 const customerAccounts = new Map();
 const months = new Map();
 for (const order of orders) {
-  const account = customerAccounts.get(order.email) ?? {
-    shopper: shopperLabel(order.email), count: 0, total: 0, latest: order
-  };
+  const account = customerAccounts.get(order.email) ?? { count: 0, total: 0, latest: order };
   account.count++;
   account.total += order.netTotal;
   if (Date.parse(order.placedAt) >= Date.parse(account.latest.placedAt)) account.latest = order;
@@ -23,7 +21,7 @@ for (const order of orders) {
   months.set(month, ledger);
 }
 const customers = [...customerAccounts.values()].sort((left, right) =>
-  Date.parse(right.latest.placedAt) - Date.parse(left.latest.placedAt) || left.shopper.localeCompare(right.shopper));
+  Date.parse(right.latest.placedAt) - Date.parse(left.latest.placedAt) || left.latest.customer.localeCompare(right.latest.customer));
 
 function header(title, note = '') {
   return `<header class="section-head"><h1>${title}</h1>${note ? `<p>${note}</p>` : ''}</header>`;
@@ -43,9 +41,9 @@ function customerDirectory(params) {
   const page = Number.isInteger(requested) ? Math.max(1, Math.min(pageCount, requested)) : 1;
   const start = (page - 1) * pageSize;
   const stop = Math.min(start + pageSize, customers.length);
-  const rows = customers.slice(start, stop).map(({ shopper, count, total, latest }) => `
-    <tr><th scope="row">${shopper}</th>
-      <td>${esc(latest.city)}, ${esc(latest.state)}</td><td>${count}</td>
+  const rows = customers.slice(start, stop).map(({ count, total, latest }) => `
+    <tr><th scope="row">${esc(latest.customer)}</th>
+      <td>${esc(latest.email)}</td><td>${esc(latest.city)}, ${esc(latest.state)}</td><td>${count}</td>
       <td>${money(total)}</td><td><a href="#orders?order=${encodeURIComponent(latest.id)}" aria-label="View order ${latest.id}">${localOrderDate(latest)}</a></td></tr>`);
   const href = page => `#customers?page=${page}`;
   const pages = pageNumbers(page, pageCount).map(p => p === '…'
@@ -55,7 +53,7 @@ function customerDirectory(params) {
   if (page < pageCount) pages.push(`<a href="${href(page + 1)}" aria-label="Next page">›</a>`);
   return `${header('Customers', `${customers.length} customers · Most recent order first`)}
     <section class="section-panel">
-      ${table('Historical customers', ['Customer', 'Location', 'Orders', 'Net paid', 'Last order'], rows)}
+      ${table('Historical customers', ['Customer', 'Email', 'Location', 'Orders', 'Net paid', 'Last order'], rows)}
       <div class="table-footer"><span>Showing ${start + 1}–${stop} of ${customers.length}</span>
         <nav class="section-pager" aria-label="Customer pagination">${pages.join('')}</nav></div>
     </section>`;

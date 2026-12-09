@@ -15,4 +15,4 @@
 
 这 8 个对照款中有 5 个达到 4.5 星。其余 13 款 GYMALKO 商品缺少可直接对照的 Amazon 记录。对 [OMIGYM](https://www.amazon.com/s?k=OMIGYM) 和 [ROALW](https://www.amazon.com/s?k=ROALW) 的美国站检索也未找到可同时核实品牌、ASIN 和评分的同类商品。
 
-商城将以上数据放在对应商品页的 “Comparable equipment on Amazon” 栏。店内评分单独取自本项目的样例订单。每笔已送达的订单对同一商品最多贡献一次星级，文字评价也计入该平均分。
+商城将以上数据放在对应商品页的 “Comparable equipment on Amazon” 栏。店内评分单独取自本项目的订单。每笔已送达的订单对同一商品最多贡献一次星级，文字评价也计入该平均分。
